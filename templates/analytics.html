@@ -1,0 +1,81 @@
+{% extends "app_base.html" %}
+{% block title %}Smart Insights & Time Audit — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Smart Insights & Time Audit</h1>
+    <div class="text-muted small">Traceable reports from {{ report.start_date }} to {{ report.end_date }} (zero fabricated stats)</div>
+  </div>
+  <div class="d-flex gap-2">
+    {% for p in ['daily','weekly','monthly','yearly'] %}
+    <a href="{{ url_for('analytics.index', period=p) }}" class="sl-pill-option {% if period == p %}active{% endif %}">{{ p|title }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Summary Metrics -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="sl-card p-3"><div class="small text-muted">Task Completion</div><div class="fs-4 fw-bold">{{ report.summary.completion_rate }}%</div><div class="small text-muted">{{ report.summary.tasks_completed }} / {{ report.summary.tasks_total }} tasks</div></div></div>
+  <div class="col-6 col-md-3"><div class="sl-card p-3"><div class="small text-muted">Study & Exercise</div><div class="fs-4 fw-bold">{{ report.summary.study_hours }}h · {{ report.summary.exercise_minutes }}m</div><div class="small text-muted">{{ report.summary.meals_logged }} meal(s) logged</div></div></div>
+  <div class="col-6 col-md-3"><div class="sl-card p-3"><div class="small text-muted">Hydration & Sleep</div><div class="fs-4 fw-bold">{{ report.summary.water_ml }} ml</div><div class="small text-muted">Avg sleep: {{ report.summary.avg_sleep_hours }}h</div></div></div>
+  <div class="col-6 col-md-3"><div class="sl-card p-3"><div class="small text-muted">Habits & Goals</div><div class="fs-4 fw-bold">{{ report.summary.habits_completed }} <span class="fs-6 fw-normal text-muted">check-ins</span></div><div class="small text-muted">Avg goal: {{ report.summary.avg_goal_progress }}%</div></div></div>
+</div>
+
+<!-- Insights Banner -->
+<div class="sl-card p-3 mb-4">
+  <h2 class="h6 fw-bold mb-2"><i class="bi bi-lightbulb text-warning me-1"></i>Data-Backed Insights</h2>
+  <ul class="mb-0 small">
+    {% for ins in report.insights %}<li>{{ ins }}</li>{% endfor %}
+  </ul>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="sl-card p-3 h-100">
+      <h2 class="h6 fw-bold mb-3">Productivity, Exercise & Study Trends</h2>
+      <canvas id="analyticsTrendChart" height="190"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="sl-card p-3 h-100">
+      <h2 class="h6 fw-bold mb-3">Time Audit Distribution (No Double Counting)</h2>
+      <canvas id="timeAuditChart" height="190"></canvas>
+      <div class="small text-muted mt-2 text-center">
+        Planned: {{ report.time_audit.planned_vs_actual.planned_minutes }} min · Actual recorded: {{ report.time_audit.planned_vs_actual.actual_minutes }} min
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block app_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  new Chart(document.getElementById("analyticsTrendChart"), {
+    type: "line",
+    data: {
+      labels: {{ report.charts.labels | tojson }},
+      datasets: [
+        { label: "Tasks Completed", data: {{ report.charts.tasks_completed | tojson }}, borderColor: "#4f46e5", tension: 0.3 },
+        { label: "Study (hrs)", data: {{ report.charts.study_hours | tojson }}, borderColor: "#06b6d4", tension: 0.3 },
+        { label: "Sleep (hrs)", data: {{ report.charts.sleep_hours | tojson }}, borderColor: "#10b981", tension: 0.3 }
+      ]
+    },
+    options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+  });
+
+  const auditCats = {{ report.time_audit.categories | tojson }};
+  new Chart(document.getElementById("timeAuditChart"), {
+    type: "doughnut",
+    data: {
+      labels: Object.keys(auditCats),
+      datasets: [{
+        data: Object.values(auditCats),
+        backgroundColor: ["#4f46e5","#6366f1","#10b981","#06b6d4","#f59e0b","#8b5cf6","#ef4444","#64748b"]
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+  });
+</script>
+{% endblock %}

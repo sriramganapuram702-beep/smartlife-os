@@ -1,0 +1,75 @@
+{% extends "app_base.html" %}
+{% block title %}Exercise & Physical Activity — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Exercise & Physical Activity</h1>
+    <div class="text-muted small">Daily target: {{ current_user.daily_exercise_target_minutes }} min · Track workouts, duration, distance & consistency.</div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="sl-card p-3"><div class="small text-muted">Today</div><div class="fs-4 fw-bold">{{ today_mins }} min</div></div></div>
+  <div class="col-6 col-md-3"><div class="sl-card p-3"><div class="small text-muted">Last 7 Days</div><div class="fs-4 fw-bold">{{ week_mins }} min</div></div></div>
+  <div class="col-6 col-md-3"><div class="sl-card p-3"><div class="small text-muted">This Month</div><div class="fs-4 fw-bold">{{ month_mins }} min</div></div></div>
+  <div class="col-6 col-md-3"><div class="sl-card p-3"><div class="small text-muted">All-Time Total</div><div class="fs-4 fw-bold">{{ total_mins }} min</div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-3">Log Physical Activity</h2>
+      <form method="POST" action="{{ url_for('wellness.add_exercise') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-2"><label class="form-label small fw-semibold">Activity Type</label>
+          <select name="activity_type" class="form-select form-select-sm">
+            {% for a in ['Walking','Running','Gym','Cycling','Yoga','Stretching','Sports','Home Workout','Custom'] %}
+            <option value="{{ a }}">{{ a }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Date</label><input type="date" name="log_date" class="form-control form-control-sm" value="{{ selected_date }}"></div>
+          <div class="col-6"><label class="form-label small">Duration (min)</label><input type="number" name="duration_minutes" class="form-control form-control-sm" value="30" min="1" required></div>
+        </div>
+        <div class="mb-2"><label class="form-label small">Distance (km, optional)</label><input type="number" step="0.1" name="distance_km" class="form-control form-control-sm"></div>
+        <div class="mb-3"><label class="form-label small">Notes</label><textarea name="notes" class="form-control form-control-sm" rows="2"></textarea></div>
+        <button type="submit" class="btn sl-btn-primary btn-sm w-100">Record Activity</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-3">Activity History</h2>
+      {% if logs %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead><tr class="small text-muted"><th>Date</th><th>Activity</th><th>Duration</th><th>Distance</th><th>Notes</th><th></th></tr></thead>
+          <tbody class="small">
+            {% for e in logs %}
+            <tr>
+              <td>{{ e.log_date }}</td>
+              <td class="fw-semibold">{{ e.activity_type }}</td>
+              <td>{{ e.duration_minutes }} min</td>
+              <td>{{ e.distance_km ~ ' km' if e.distance_km else '—' }}</td>
+              <td class="text-muted">{{ e.notes }}</td>
+              <td>
+                <form method="POST" action="{{ url_for('wellness.delete_exercise', ex_id=e.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-outline-danger py-0 px-1"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-muted small py-4 text-center">No physical activities logged yet. Record your first workout on the left!</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block head_extra %}
+<meta name="sl-user-id" content="{{ current_user.id }}">
+{% endblock %}
+
+{% block body %}
+<div class="sl-shell" id="sl-app-shell">
+  <!-- Collapsible Sidebar -->
+  <aside class="sl-sidebar" aria-label="Primary Navigation">
+    <div class="sl-brand">
+      <a href="{{ url_for('dashboard.index') }}" class="d-flex align-items-center gap-2 text-reset">
+        <span class="sl-brand-badge"><i class="bi bi-layers-half"></i></span>
+        <span class="sl-brand-text">SmartLife OS</span>
+      </a>
+    </div>
+    <div class="sl-sidebar-scroll">
+      <div class="sl-nav-section">Core</div>
+      <a href="{{ url_for('dashboard.index') }}" class="sl-nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+        <i class="bi bi-grid-1x2-fill"></i><span class="sl-nav-label">Dashboard</span>
+      </a>
+      <a href="{{ url_for('my_day.index') }}" class="sl-nav-link {% if request.endpoint and request.endpoint.startswith('my_day.') %}active{% endif %}">
+        <i class="bi bi-sun-fill"></i><span class="sl-nav-label">My Day</span>
+      </a>
+      <a href="{{ url_for('tasks.index') }}" class="sl-nav-link {% if request.endpoint and request.endpoint.startswith('tasks.') %}active{% endif %}">
+        <i class="bi bi-check2-square"></i><span class="sl-nav-label">Tasks</span>
+      </a>
+      <a href="{{ url_for('timetable.index') }}" class="sl-nav-link {% if request.endpoint and request.endpoint.startswith('timetable.') %}active{% endif %}">
+        <i class="bi bi-calendar3"></i><span class="sl-nav-label">Timetable</span>
+      </a>
+      {% if current_user.user_type == 'student' %}
+      <a href="{{ url_for('student.index') }}" class="sl-nav-link {% if request.endpoint and request.endpoint.startswith('student.') %}active{% endif %}">
+        <i class="bi bi-mortarboard-fill"></i><span class="sl-nav-label">Student Hub</span>
+      </a>
+      {% endif %}
+
+      <div class="sl-nav-section">Wellness & Lifestyle</div>
+      <a href="{{ url_for('wellness.meals') }}" class="sl-nav-link {% if request.endpoint == 'wellness.meals' %}active{% endif %}">
+        <i class="bi bi-egg-fried"></i><span class="sl-nav-label">Meals & Water</span>
+      </a>
+      <a href="{{ url_for('wellness.exercise') }}" class="sl-nav-link {% if request.endpoint == 'wellness.exercise' %}active{% endif %}">
+        <i class="bi bi-activity"></i><span class="sl-nav-label">Exercise</span>
+      </a>
+      <a href="{{ url_for('wellness.habits') }}" class="sl-nav-link {% if request.endpoint == 'wellness.habits' %}active{% endif %}">
+        <i class="bi bi-fire"></i><span class="sl-nav-label">Habits</span>
+      </a>
+      <a href="{{ url_for('wellness.sleep') }}" class="sl-nav-link {% if request.endpoint == 'wellness.sleep' %}active{% endif %}">
+        <i class="bi bi-moon-stars-fill"></i><span class="sl-nav-label">Sleep</span>
+      </a>
+      <a href="{{ url_for('wellness.wellbeing') }}" class="sl-nav-link {% if request.endpoint == 'wellness.wellbeing' %}active{% endif %}">
+        <i class="bi bi-phone"></i><span class="sl-nav-label">Digital Wellbeing</span>
+      </a>
+
+      <div class="sl-nav-section">Intelligence & Growth</div>
+      <a href="{{ url_for('ai_assistant.index') }}" class="sl-nav-link {% if request.endpoint and request.endpoint.startswith('ai_assistant.') %}active{% endif %}">
+        <i class="bi bi-stars"></i><span class="sl-nav-label">AI Life Assistant</span>
+      </a>
+      <a href="{{ url_for('goals.index') }}" class="sl-nav-link {% if request.endpoint == 'goals.index' %}active{% endif %}">
+        <i class="bi bi-bullseye"></i><span class="sl-nav-label">Goals</span>
+      </a>
+      <a href="{{ url_for('focus.index') }}" class="sl-nav-link {% if request.endpoint and request.endpoint.startswith('focus.') %}active{% endif %}">
+        <i class="bi bi-stopwatch-fill"></i><span class="sl-nav-label">Focus Mode</span>
+      </a>
+      <a href="{{ url_for('analytics.index') }}" class="sl-nav-link {% if request.endpoint and request.endpoint.startswith('analytics.') %}active{% endif %}">
+        <i class="bi bi-bar-chart-line-fill"></i><span class="sl-nav-label">Analytics & Audit</span>
+      </a>
+      <a href="{{ url_for('reminders.index') }}" class="sl-nav-link {% if request.endpoint and request.endpoint.startswith('reminders.') %}active{% endif %}">
+        <i class="bi bi-bell-fill"></i><span class="sl-nav-label">Reminders</span>
+      </a>
+      <a href="{{ url_for('journal.index') }}" class="sl-nav-link {% if request.endpoint and request.endpoint.startswith('journal.') %}active{% endif %}">
+        <i class="bi bi-journal-richtext"></i><span class="sl-nav-label">Journal</span>
+      </a>
+      <a href="{{ url_for('goals.achievements') }}" class="sl-nav-link {% if request.endpoint == 'goals.achievements' %}active{% endif %}">
+        <i class="bi bi-trophy-fill"></i><span class="sl-nav-label">Achievements</span>
+      </a>
+      {% if current_user.user_type != 'student' %}
+      <a href="{{ url_for('student.index') }}" class="sl-nav-link {% if request.endpoint and request.endpoint.startswith('student.') %}active{% endif %}">
+        <i class="bi bi-mortarboard"></i><span class="sl-nav-label">Academic (Optional)</span>
+      </a>
+      {% endif %}
+    </div>
+
+    <div class="p-2 border-top">
+      <a href="{{ url_for('settings.index') }}" class="sl-nav-link {% if request.endpoint and request.endpoint.startswith('settings.') %}active{% endif %}">
+        <i class="bi bi-gear-fill"></i><span class="sl-nav-label">Settings</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content Column -->
+  <div class="sl-main-wrap">
+    <header class="sl-topbar">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn sl-btn-soft btn-sm d-none d-lg-inline-flex" id="sl-sidebar-toggle" title="Toggle sidebar" aria-label="Toggle sidebar">
+          <i class="bi bi-layout-sidebar-inset"></i>
+        </button>
+        <button class="btn sl-btn-soft btn-sm d-lg-none" id="sl-mobile-menu-btn" aria-label="Menu">
+          <i class="bi bi-list fs-5"></i>
+        </button>
+        <button type="button" class="sl-search-trigger" id="slGlobalSearchBtn">
+          <i class="bi bi-search"></i>
+          <span class="d-none d-md-inline">Search tasks, foods, goals...</span>
+          <kbd class="ms-auto d-none d-md-inline small text-muted">Ctrl+K</kbd>
+        </button>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn sl-btn-soft btn-sm" onclick="window.SmartLife.toggleTheme()" title="Switch Light/Dark theme" aria-label="Toggle Theme">
+          <i class="bi bi-circle-half"></i>
+        </button>
+
+        <!-- Notification Center Dropdown -->
+        <div class="dropdown">
+          <button class="btn sl-btn-soft btn-sm position-relative" id="slNotifBtn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+            <i class="bi bi-bell"></i>
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="slNotifBadge" style="font-size:0.65rem;{% if unread_notifications_count == 0 %}display:none;{% endif %}">
+              {{ unread_notifications_count }}
+            </span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end shadow-lg p-0" style="width:320px;max-height:380px;overflow-y:auto;">
+            <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+              <strong class="small">Notifications</strong>
+              <a href="#" id="slMarkNotifsRead" class="small text-primary">Mark all read</a>
+            </div>
+            <div id="slNotifList">
+              <div class="p-3 text-center text-muted small">Click to load recent notifications...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- User Profile Dropdown -->
+        <div class="dropdown">
+          <button class="btn sl-btn-soft btn-sm d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="sl-brand-badge" style="width:26px;height:26px;font-size:0.75rem;">{{ current_user.full_name[:1].upper() }}</span>
+            <span class="d-none d-sm-inline small fw-semibold">{{ current_user.full_name.split()[0] }}</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow">
+            <li class="px-3 py-2 border-bottom">
+              <div class="fw-semibold small">{{ current_user.full_name }}</div>
+              <div class="text-muted" style="font-size:0.75rem;">{{ current_user.email }} · {{ current_user.user_type|title }}</div>
+            </li>
+            <li><a class="dropdown-item small" href="{{ url_for('settings.index') }}"><i class="bi bi-person-gear me-2"></i>Profile & Settings</a></li>
+            <li><a class="dropdown-item small" href="{{ url_for('goals.achievements') }}"><i class="bi bi-trophy me-2"></i>Achievements</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="POST" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="dropdown-item small text-danger"><i class="bi bi-box-arrow-right me-2"></i>Log Out</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <main class="sl-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for cat, msg in messages %}
+            <div class="alert alert-{{ cat }} alert-dismissible fade show shadow-sm" role="alert">
+              {{ msg }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% block app_content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<!-- Mobile Bottom Navigation -->
+<nav class="sl-mobile-nav" aria-label="Mobile Navigation">
+  <a href="{{ url_for('dashboard.index') }}" class="{% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+    <i class="bi bi-grid-1x2-fill"></i><span>Home</span>
+  </a>
+  <a href="{{ url_for('my_day.index') }}" class="{% if request.endpoint and request.endpoint.startswith('my_day.') %}active{% endif %}">
+    <i class="bi bi-sun-fill"></i><span>My Day</span>
+  </a>
+  <a href="{{ url_for('tasks.index') }}" class="{% if request.endpoint and request.endpoint.startswith('tasks.') %}active{% endif %}">
+    <i class="bi bi-check2-square"></i><span>Tasks</span>
+  </a>
+  <a href="{{ url_for('wellness.meals') }}" class="{% if request.endpoint == 'wellness.meals' %}active{% endif %}">
+    <i class="bi bi-egg-fried"></i><span>Meals</span>
+  </a>
+  <a href="{{ url_for('ai_assistant.index') }}" class="{% if request.endpoint and request.endpoint.startswith('ai_assistant.') %}active{% endif %}">
+    <i class="bi bi-stars"></i><span>AI</span>
+  </a>
+</nav>
+
+<!-- Global Search Modal -->
+<div class="modal fade" id="slGlobalSearchModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header border-bottom">
+        <i class="bi bi-search text-primary me-2"></i>
+        <input type="text" class="form-control border-0 shadow-none" id="slGlobalSearchInput" placeholder="Search tasks, subjects, assignments, goals, habits, journal, reminders...">
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-2">
+        <div class="list-group list-group-flush" id="slGlobalSearchResults">
+          <div class="text-muted small py-3 text-center">Start typing to search your entire SmartLife OS workspace.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH-GATED Floating AI Assistant Chatbot (Only rendered for signed-in users) -->
+<button type="button" class="sl-ai-fab" id="slAiFab" title="SmartLife AI Assistant" aria-label="Open AI Assistant">
+  <i class="bi bi-stars"></i>
+</button>
+<div class="sl-ai-drawer" id="slAiDrawer" role="dialog" aria-label="SmartLife AI Life Assistant">
+  <div class="px-3 py-2 d-flex justify-content-between align-items-center text-white" style="background:var(--sl-gradient);">
+    <div>
+      <div class="fw-bold small"><i class="bi bi-stars me-1"></i>SmartLife AI Assistant</div>
+      <div style="font-size:0.7rem;opacity:0.9;">Grounded in your live tasks, timetable & budgets</div>
+    </div>
+    <button type="button" class="btn btn-sm text-white" id="slAiClose" aria-label="Close">&times;</button>
+  </div>
+  <div class="p-2 border-bottom d-flex flex-wrap gap-1">
+    <button type="button" class="btn btn-sm sl-pill-option py-0 px-2 sl-ai-quick" data-prompt="Plan my day">Plan my day</button>
+    <button type="button" class="btn btn-sm sl-pill-option py-0 px-2 sl-ai-quick" data-prompt="Find free time in my timetable">Free slots</button>
+    <button type="button" class="btn btn-sm sl-pill-option py-0 px-2 sl-ai-quick" data-prompt="What is my remaining calorie and water budget?">Budgets</button>
+  </div>
+  <div class="sl-ai-messages" id="slAiMessages">
+    <div class="sl-ai-msg bot">Hi {{ current_user.full_name.split()[0] }}! Ask me to plan your day, analyze postponed tasks, check remaining calorie/protein budgets, or prepare for exams.</div>
+  </div>
+  <form id="slAiForm" class="p-2 border-top d-flex gap-2">
+    <input type="text" id="slAiInput" class="form-control form-control-sm" placeholder="Ask SmartLife AI..." required>
+    <button type="submit" class="btn btn-sm sl-btn-primary"><i class="bi bi-send"></i></button>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app_shell.js') }}"></script>
+{% block app_scripts %}{% endblock %}
+{% endblock %}

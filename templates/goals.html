@@ -1,0 +1,84 @@
+{% extends "app_base.html" %}
+{% block title %}Goals & Milestones — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<div class="mb-4">
+  <h1 class="h3 fw-bold mb-1">Goals & Milestone Tracker</h1>
+  <div class="text-muted small">Daily, Weekly, Monthly, Yearly, Academic & Professional goals connected to your tasks.</div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-3">Create Goal</h2>
+      <form method="POST" action="{{ url_for('goals.create_goal') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-2"><label class="form-label small fw-semibold">Goal Title</label><input type="text" name="title" class="form-control form-control-sm" required></div>
+        <div class="mb-2"><label class="form-label small">Description</label><textarea name="description" class="form-control form-control-sm" rows="2"></textarea></div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Type</label>
+            <select name="goal_type" class="form-select form-select-sm">
+              {% for gt in ['daily','weekly','monthly','yearly','academic','professional','personal'] %}
+              <option value="{{ gt }}">{{ gt|title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6"><label class="form-label small">Category</label><input type="text" name="category" class="form-control form-control-sm" value="Personal Development"></div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6"><label class="form-label small">Start Date</label><input type="date" name="start_date" class="form-control form-control-sm" value="{{ today_str }}"></div>
+          <div class="col-6"><label class="form-label small">Target Date</label><input type="date" name="target_date" class="form-control form-control-sm" value="{{ today_str }}"></div>
+        </div>
+        <button type="submit" class="btn sl-btn-primary btn-sm w-100">Create Goal</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="row g-3">
+      {% for g in goals %}
+      <div class="col-12">
+        <div class="sl-card p-3">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <div class="fw-bold">{{ g.title }} <span class="badge bg-primary-subtle text-primary">{{ g.goal_type|title }}</span></div>
+              <div class="small text-muted">Target: {{ g.target_date }} · Status: {{ g.status|title }}</div>
+            </div>
+            <div class="d-flex gap-1">
+              <form method="POST" action="{{ url_for('goals.complete_goal', goal_id=g.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-success py-0 px-2">Complete</button>
+              </form>
+              <form method="POST" action="{{ url_for('goals.delete_goal', goal_id=g.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
+          </div>
+          <div class="progress mb-2" style="height:8px;"><div class="progress-bar" style="width:{{ g.progress_pct }}%"></div></div>
+          <div class="small text-muted mb-2">{{ g.progress_pct }}% completed</div>
+          {% if g.milestones %}
+          <div class="ps-2 border-start mb-2">
+            {% for ms in g.milestones %}
+            <form method="POST" action="{{ url_for('goals.toggle_milestone', mid=ms.id) }}" class="d-flex align-items-center gap-2 mb-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm py-0 px-1 {{ 'btn-success' if ms.is_completed else 'btn-outline-secondary' }}"><i class="bi bi-check"></i></button>
+              <span class="small {% if ms.is_completed %}text-decoration-line-through text-muted{% endif %}">{{ ms.title }}</span>
+            </form>
+            {% endfor %}
+          </div>
+          {% endif %}
+          <form method="POST" action="{{ url_for('goals.add_milestone', goal_id=g.id) }}" class="d-flex gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="title" class="form-control form-control-sm" placeholder="Add milestone step..." required>
+            <button type="submit" class="btn btn-sm sl-btn-soft">+ Milestone</button>
+          </form>
+        </div>
+      </div>
+      {% else %}
+      <div class="col-12"><div class="sl-card p-4 text-center text-muted small">No goals yet. Define your first milestone!</div></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

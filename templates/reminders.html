@@ -1,0 +1,98 @@
+{% extends "app_base.html" %}
+{% block title %}Smart Reminders — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Smart Reminder Center</h1>
+    <div class="text-muted small">Manage scheduled, recurring, and snoozed reminders across your life modules.</div>
+  </div>
+  <button class="btn sl-btn-soft btn-sm" onclick="enableBrowserNotifs()"><i class="bi bi-bell-fill me-1"></i>Enable Browser Alerts</button>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-3">Create Reminder</h2>
+      <form method="POST" action="{{ url_for('reminders.create') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-2"><label class="form-label small fw-semibold">Title</label><input type="text" name="title" class="form-control form-control-sm" required></div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Category</label>
+            <select name="category" class="form-select form-select-sm">
+              {% for c in ['tasks','assignments','exams','study','meals','exercise','water','sleep','goals','personal'] %}
+              <option value="{{ c }}">{{ c|title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6"><label class="form-label small">Repeat</label>
+            <select name="repeat_rule" class="form-select form-select-sm"><option value="none">Once</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select>
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Date</label><input type="date" name="remind_date" class="form-control form-control-sm" value="{{ today_str }}"></div>
+          <div class="col-6"><label class="form-label small">Time</label><input type="time" name="remind_time" class="form-control form-control-sm" value="09:00"></div>
+        </div>
+        <div class="mb-3"><label class="form-label small">Notes</label><textarea name="notes" class="form-control form-control-sm" rows="2"></textarea></div>
+        <button type="submit" class="btn sl-btn-primary btn-sm w-100">Schedule Reminder</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="sl-card p-3 mb-3">
+      <h2 class="h6 fw-bold mb-3">Scheduled Reminders</h2>
+      {% for r in reminders %}
+      <div class="d-flex flex-wrap justify-content-between align-items-center py-2 border-bottom small gap-2">
+        <div>
+          <strong class="{% if not r.is_enabled %}text-muted text-decoration-line-through{% endif %}">{{ r.title }}</strong>
+          <div class="text-muted">{{ r.remind_date }} at {{ r.remind_time }} · {{ r.category|title }} · Repeat: {{ r.repeat_rule }}</div>
+        </div>
+        <div class="d-flex gap-1">
+          <form method="POST" action="{{ url_for('reminders.toggle', rem_id=r.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm sl-btn-soft py-0 px-2">{{ 'Pause' if r.is_enabled else 'Enable' }}</button>
+          </form>
+          <form method="POST" action="{{ url_for('reminders.snooze', rem_id=r.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="minutes" value="15">
+            <button class="btn btn-sm sl-btn-soft py-0 px-2">Snooze 15m</button>
+          </form>
+          <form method="POST" action="{{ url_for('reminders.delete', rem_id=r.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="bi bi-trash"></i></button>
+          </form>
+        </div>
+      </div>
+      {% else %}
+      <div class="text-muted small">No reminders created yet.</div>
+      {% endfor %}
+    </div>
+
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-3">Notification History</h2>
+      {% for n in notifications %}
+      <div class="py-2 border-bottom small">
+        <div class="d-flex justify-content-between"><strong>{{ n.title }}</strong><span class="text-muted">{{ n.created_at.strftime('%Y-%m-%d %H:%M') }}</span></div>
+        <div class="text-muted">{{ n.message }}</div>
+      </div>
+      {% else %}
+      <div class="text-muted small">No notifications triggered yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block app_scripts %}
+<script>
+  async function enableBrowserNotifs() {
+    if (!("Notification" in window)) {
+      window.SmartLife.showToast("Browser notifications are not supported here.", "warning");
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    window.SmartLife.showToast("Notification permission: " + perm, perm === "granted" ? "success" : "warning");
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends "app_base.html" %}
+{% block title %}Task Management — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Advanced Task Management</h1>
+    <div class="text-muted small">{{ stats.pending }} pending · {{ stats.overdue }} overdue · {{ stats.completed }} completed</div>
+  </div>
+  <button class="btn sl-btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newTaskModal"><i class="bi bi-plus-lg me-1"></i>New Task</button>
+</div>
+
+<!-- Views Tabs -->
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% for key, label in [('all','All ('~stats.all~')'), ('today',"Today's ("~stats.today~')'), ('upcoming','Upcoming'), ('overdue','Overdue ('~stats.overdue~')'), ('pending','Pending ('~stats.pending~')'), ('completed','Completed ('~stats.completed~')')] %}
+  <a href="{{ url_for('tasks.index', view=key) }}" class="sl-pill-option {% if view == key %}active{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<!-- Search & Filters -->
+<form method="GET" class="sl-card p-3 mb-3 row g-2 align-items-end">
+  <input type="hidden" name="view" value="{{ view }}">
+  <div class="col-md-4"><label class="form-label small">Search</label><input type="text" name="q" value="{{ request.args.get('q','') }}" class="form-control form-control-sm" placeholder="Task keyword..."></div>
+  <div class="col-md-3"><label class="form-label small">Priority</label>
+    <select name="priority" class="form-select form-select-sm">
+      <option value="">All Priorities</option>
+      {% for p in ['urgent','high','medium','low'] %}<option value="{{ p }}" {% if request.args.get('priority') == p %}selected{% endif %}>{{ p|title }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3"><label class="form-label small">Sort By</label>
+    <select name="sort" class="form-select form-select-sm">
+      <option value="due_date" {% if request.args.get('sort') == 'due_date' %}selected{% endif %}>Due Date</option>
+      <option value="priority" {% if request.args.get('sort') == 'priority' %}selected{% endif %}>Priority</option>
+      <option value="created" {% if request.args.get('sort') == 'created' %}selected{% endif %}>Newest</option>
+    </select>
+  </div>
+  <div class="col-md-2"><button type="submit" class="btn sl-btn-soft btn-sm w-100">Apply</button></div>
+</form>
+
+<!-- Intelligent Reschedule Suggestion Banner -->
+{% if stats.overdue > 0 and free_slots_today %}
+<div class="alert alert-info small">
+  <i class="bi bi-magic me-1"></i><strong>Smart Reschedule Tip:</strong> You have {{ stats.overdue }} overdue task(s) and open slots today ({{ free_slots_today[0].start_time }}–{{ free_slots_today[0].end_time }}). Use the postpone/edit buttons or <a href="{{ url_for('ai_assistant.index') }}">AI Planner</a> to re-slot them cleanly.
+</div>
+{% endif %}
+
+<!-- Bulk Action Form + Task List -->
+<form method="POST" action="{{ url_for('tasks.bulk_action') }}" id="bulkTaskForm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="d-flex gap-2 mb-2 align-items-center">
+    <select name="bulk_action" class="form-select form-select-sm" style="max-width:180px;">
+      <option value="complete">Bulk: Mark Completed</option>
+      <option value="postpone">Bulk: Postpone +1 Day</option>
+      <option value="delete">Bulk: Delete</option>
+    </select>
+    <button type="submit" class="btn sl-btn-soft btn-sm">Run Bulk Action</button>
+  </div>
+
+  <div class="sl-card p-3">
+    {% if tasks %}
+      {% for t in tasks %}
+      <div class="p-3 mb-2 rounded border">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+          <div class="d-flex gap-2 align-items-start">
+            <input type="checkbox" name="task_ids" value="{{ t.id }}" class="form-check-input mt-1">
+            <div>
+              <div class="fw-bold {% if t.status == 'completed' %}text-decoration-line-through text-muted{% endif %}">{{ t.title }}</div>
+              <div class="small text-muted">
+                <span class="badge bg-primary-subtle text-primary">{{ t.priority|upper }}</span>
+                <span class="badge bg-secondary-subtle text-secondary">{{ t.category }}</span>
+                <span>Due: {{ t.due_date or '—' }} {{ t.due_time or '' }}</span>
+                <span>· Est {{ t.estimated_minutes }}m</span>
+                {% if t.repeat_rule != 'none' %}<span>· Repeats {{ t.repeat_rule }}</span>{% endif %}
+                {% if t.postpone_count > 0 %}<span class="text-warning">· Postponed {{ t.postpone_count }}x</span>{% endif %}
+              </div>
+              {% if t.description %}<div class="small mt-1">{{ t.description }}</div>{% endif %}
+              {% if t.subtasks %}
+              <div class="mt-2 ps-2 border-start">
+                {% for s in t.subtasks %}
+                <div class="form-check small">
+                  <input class="form-check-input" type="checkbox" {% if s.is_completed %}checked{% endif %} onchange="toggleSubtask({{ s.id }})">
+                  <label class="form-check-label">{{ s.title }}</label>
+                </div>
+                {% endfor %}
+              </div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-1">
+            <button type="submit" formaction="{{ url_for('tasks.update_status', task_id=t.id) }}" name="status" value="completed" class="btn btn-sm btn-outline-success py-0 px-2" title="Complete"><i class="bi bi-check-lg"></i></button>
+            <button type="submit" formaction="{{ url_for('tasks.update_status', task_id=t.id) }}" name="status" value="postponed" class="btn btn-sm btn-outline-warning py-0 px-2" title="Postpone +1d"><i class="bi bi-calendar-plus"></i></button>
+            <button type="submit" formaction="{{ url_for('tasks.duplicate_task', task_id=t.id) }}" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Duplicate"><i class="bi bi-files"></i></button>
+            <button type="submit" formaction="{{ url_for('tasks.delete_task', task_id=t.id) }}" class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+        <!-- Add Subtask inline -->
+        <div class="mt-2 d-flex gap-2">
+          <input type="text" id="sub-input-{{ t.id }}" class="form-control form-control-sm" style="max-width:260px;" placeholder="Add subtask...">
+          <button type="button" class="btn btn-sm sl-btn-soft py-0" onclick="submitSubtask({{ t.id }})">+ Subtask</button>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="text-center text-muted py-4">No tasks in this view yet. Click <strong>New Task</strong> to get started.</div>
+    {% endif %}
+  </div>
+</form>
+
+<!-- New Task Modal -->
+<div class="modal fade" id="newTaskModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <form method="POST" action="{{ url_for('tasks.create_task') }}" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="modal-header"><h5 class="modal-title fw-bold">Create New Task</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body row g-3">
+        <div class="col-md-8"><label class="form-label small fw-semibold">Title</label><input type="text" name="title" class="form-control" required></div>
+        <div class="col-md-4"><label class="form-label small fw-semibold">Category</label><input type="text" name="category" class="form-control" value="{{ 'Study' if current_user.user_type == 'student' else 'Work' }}"></div>
+        <div class="col-12"><label class="form-label small">Description</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+        <div class="col-md-3"><label class="form-label small">Priority</label>
+          <select name="priority" class="form-select"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select>
+        </div>
+        <div class="col-md-3"><label class="form-label small">Due Date</label><input type="date" name="due_date" class="form-control" value="{{ today_str }}"></div>
+        <div class="col-md-3"><label class="form-label small">Time</label><input type="time" name="due_time" class="form-control"></div>
+        <div class="col-md-3"><label class="form-label small">Est. Minutes</label><input type="number" name="estimated_minutes" class="form-control" value="30" min="5"></div>
+        <div class="col-md-4"><label class="form-label small">Repeat</label>
+          <select name="repeat_rule" class="form-select"><option value="none">None</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select>
+        </div>
+        <div class="col-md-4"><label class="form-label small">Link Goal</label>
+          <select name="goal_id" class="form-select"><option value="">None</option>{% for g in goals %}<option value="{{ g.id }}">{{ g.title }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-md-4"><label class="form-label small">Depends On Task</label>
+          <select name="depends_on_task_id" class="form-select"><option value="">None</option>{% for at in all_tasks %}<option value="{{ at.id }}">{{ at.title }}</option>{% endfor %}</select>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="submit" class="btn sl-btn-primary">Create Task</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block app_scripts %}
+<script>
+  async function toggleSubtask(id) {
+    await window.SmartLife.apiFetch(`/tasks/subtasks/${id}/toggle`, { method: "POST" });
+  }
+  function submitSubtask(taskId) {
+    const val = document.getElementById(`sub-input-${taskId}`).value.trim();
+    if (!val) return;
+    const f = document.createElement("form");
+    f.method = "POST";
+    f.action = `/tasks/${taskId}/subtasks`;
+    f.innerHTML = `<input type="hidden" name="csrf_token" value="${window.SmartLife.getCsrfToken()}"><input type="hidden" name="title" value="${val.replace(/"/g, '&quot;')}">`;
+    document.body.appendChild(f);
+    f.submit();
+  }
+</script>
+{% endblock %}

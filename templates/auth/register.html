@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Create Account — SmartLife OS{% endblock %}
+{% block body %}
+<div class="container min-vh-100 d-flex align-items-center justify-content-center py-5">
+  <div class="sl-card p-4 p-md-5 w-100" style="max-width:480px;">
+    <div class="text-center mb-4">
+      <a href="{{ url_for('main.landing') }}" class="d-inline-flex align-items-center gap-2 text-reset fw-bold fs-5 mb-2">
+        <span class="sl-brand-badge"><i class="bi bi-layers-half"></i></span> SmartLife OS
+      </a>
+      <h1 class="h4 fw-bold mb-1">Create your account</h1>
+      <p class="text-muted small">We'll send a 6-digit OTP to verify your email address.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }} small py-2">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.register') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Full Name</label>
+        <input type="text" name="full_name" class="form-control" required placeholder="e.g. Aarav Sharma">
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Email Address</label>
+        <input type="email" name="email" class="form-control" required placeholder="you@example.com">
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Account Mode</label>
+        <select name="user_type" class="form-select">
+          <option value="student">Student</option>
+          <option value="general">General User</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Password (min 8 chars)</label>
+        <input type="password" name="password" class="form-control" minlength="8" required>
+      </div>
+      <div class="mb-4">
+        <label class="form-label small fw-semibold">Confirm Password</label>
+        <input type="password" name="confirm_password" class="form-control" minlength="8" required>
+      </div>
+      <button type="submit" class="btn sl-btn-primary w-100 py-2">Register & Send Verification OTP</button>
+    </form>
+
+    <div class="text-center mt-4 small text-muted">
+      Already have an account? <a href="{{ url_for('auth.login') }}" class="fw-semibold text-primary">Sign In</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "app_base.html" %}
+{% block title %}Focus Mode — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<div class="row g-4 justify-content-center">
+  <div class="col-lg-6">
+    <div class="sl-card p-4 text-center">
+      <span class="badge bg-primary-subtle text-primary mb-2">Distraction-Reduced Focus Timer</span>
+      <div class="display-1 fw-bold my-3" id="slFocusClock">25:00</div>
+      <div class="small text-muted mb-3" id="slFocusModeLabel">Focus Sprint · Total completed: {{ total_focus_mins }} min</div>
+
+      <div class="row g-2 mb-3 text-start">
+        <div class="col-6">
+          <label class="form-label small">Duration (min)</label>
+          <input type="number" id="slFocusDuration" class="form-control form-control-sm" value="25" min="1" max="120">
+        </div>
+        <div class="col-6">
+          <label class="form-label small">Break (min)</label>
+          <input type="number" id="slFocusBreak" class="form-control form-control-sm" value="5" min="1" max="30">
+        </div>
+        <div class="col-6">
+          <label class="form-label small">Link Task</label>
+          <select id="slFocusTask" class="form-select form-select-sm"><option value="">None</option>{% for t in tasks %}<option value="{{ t.id }}">{{ t.title }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-6">
+          <label class="form-label small">Link Subject</label>
+          <select id="slFocusSubject" class="form-select form-select-sm"><option value="">None</option>{% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <button class="btn sl-btn-primary" onclick="startFocus()">Start</button>
+        <button class="btn sl-btn-soft" onclick="pauseFocus()">Pause</button>
+        <button class="btn sl-btn-soft" onclick="resetFocus()">Reset</button>
+        <button class="btn btn-outline-success" onclick="finishFocusNow('completed')">Complete & Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="sl-card p-3 h-100">
+      <h2 class="h6 fw-bold mb-3">Recent Focus Sessions</h2>
+      {% if sessions %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle small">
+          <thead><tr class="text-muted"><th>Date</th><th>Duration</th><th>Break</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for s in sessions %}
+            <tr><td>{{ s.session_date }}</td><td class="fw-semibold">{{ s.duration_minutes }} min</td><td>{{ s.break_minutes }} min</td><td><span class="badge bg-success-subtle text-success">{{ s.status }}</span></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-muted small py-4 text-center">No focus sessions completed yet. Start a sprint on the left!</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block app_scripts %}
+<script>
+  let remainingSec = 25 * 60;
+  let timerId = null;
+
+  function renderClock() {
+    const m = String(Math.floor(remainingSec / 60)).padStart(2, "0");
+    const s = String(remainingSec % 60).padStart(2, "0");
+    document.getElementById("slFocusClock").textContent = `${m}:${s}`;
+  }
+  function startFocus() {
+    if (timerId) return;
+    if (remainingSec <= 0) resetFocus();
+    timerId = setInterval(() => {
+      remainingSec -= 1;
+      renderClock();
+      if (remainingSec <= 0) {
+        clearInterval(timerId);
+        timerId = null;
+        finishFocusNow("completed");
+      }
+    }, 1000);
+  }
+  function pauseFocus() {
+    clearInterval(timerId);
+    timerId = null;
+  }
+  function resetFocus() {
+    pauseFocus();
+    const mins = Number(document.getElementById("slFocusDuration").value || 25);
+    remainingSec = mins * 60;
+    renderClock();
+  }
+  async function finishFocusNow(status) {
+    pauseFocus();
+    const duration = Number(document.getElementById("slFocusDuration").value || 25);
+    const break_minutes = Number(document.getElementById("slFocusBreak").value || 5);
+    const task_id = document.getElementById("slFocusTask").value || null;
+    const subject_id = document.getElementById("slFocusSubject").value || null;
+    const { ok } = await window.SmartLife.apiFetch("/focus/api/complete", {
+      method: "POST",
+      body: JSON.stringify({ duration_minutes: duration, break_minutes, task_id, subject_id, status, session_date: window.SmartLife.getLocalDate() })
+    });
+    if (ok) {
+      window.SmartLife.showToast("Focus session saved!", "success");
+      setTimeout(() => location.reload(), 600);
+    }
+  }
+  document.getElementById("slFocusDuration")?.addEventListener("change", resetFocus);
+</script>
+{% endblock %}

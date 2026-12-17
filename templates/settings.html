@@ -1,0 +1,84 @@
+{% extends "app_base.html" %}
+{% block title %}Profile & Settings — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<h1 class="h3 fw-bold mb-4">Profile, Preferences & Data Control</h1>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="sl-card p-4 mb-4">
+      <h2 class="h6 fw-bold mb-3">Profile & Daily Targets (Permanent Save)</h2>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="profile">
+        <div class="mb-2"><label class="form-label small fw-semibold">Full Name</label><input type="text" name="full_name" class="form-control form-control-sm" value="{{ current_user.full_name }}" required></div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Mode</label>
+            <select name="user_type" class="form-select form-select-sm"><option value="student" {% if current_user.user_type=='student' %}selected{% endif %}>Student</option><option value="general" {% if current_user.user_type=='general' %}selected{% endif %}>General User</option></select>
+          </div>
+          <div class="col-6"><label class="form-label small">Timezone</label><input type="text" name="timezone_name" class="form-control form-control-sm" value="{{ current_user.timezone_name }}"></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-4"><label class="form-label small">Calorie Goal</label><input type="number" name="daily_calorie_target" class="form-control form-control-sm" value="{{ current_user.daily_calorie_target }}"></div>
+          <div class="col-4"><label class="form-label small">Protein (g)</label><input type="number" name="daily_protein_target" class="form-control form-control-sm" value="{{ current_user.daily_protein_target }}"></div>
+          <div class="col-4"><label class="form-label small">Water (ml)</label><input type="number" name="daily_water_target_ml" class="form-control form-control-sm" value="{{ current_user.daily_water_target_ml }}"></div>
+          <div class="col-4"><label class="form-label small">Exercise (min)</label><input type="number" name="daily_exercise_target_minutes" class="form-control form-control-sm" value="{{ current_user.daily_exercise_target_minutes }}"></div>
+          <div class="col-4"><label class="form-label small">Sleep (hrs)</label><input type="number" step="0.5" name="daily_sleep_target_hours" class="form-control form-control-sm" value="{{ current_user.daily_sleep_target_hours }}"></div>
+          <div class="col-4"><label class="form-label small">Study (hrs)</label><input type="number" step="0.5" name="daily_study_target_hours" class="form-control form-control-sm" value="{{ current_user.daily_study_target_hours }}"></div>
+        </div>
+        <div class="mb-3"><label class="form-label small">Bio</label><textarea name="bio" class="form-control form-control-sm" rows="2">{{ current_user.bio or '' }}</textarea></div>
+        <button type="submit" class="btn sl-btn-primary btn-sm">Save Profile & Targets</button>
+      </form>
+    </div>
+
+    <div class="sl-card p-4">
+      <h2 class="h6 fw-bold mb-3">Change Password</h2>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="password">
+        <div class="mb-2"><label class="form-label small">Current Password</label><input type="password" name="current_password" class="form-control form-control-sm" required></div>
+        <div class="mb-2"><label class="form-label small">New Password</label><input type="password" name="new_password" class="form-control form-control-sm" minlength="8" required></div>
+        <div class="mb-3"><label class="form-label small">Confirm New Password</label><input type="password" name="confirm_password" class="form-control form-control-sm" minlength="8" required></div>
+        <button type="submit" class="btn sl-btn-soft btn-sm">Update Password</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="sl-card p-4 mb-4">
+      <h2 class="h6 fw-bold mb-3">App & Privacy Preferences</h2>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="preferences">
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Theme</label><select name="theme" class="form-select form-select-sm"><option value="light" {% if pref.theme=='light' %}selected{% endif %}>Light</option><option value="dark" {% if pref.theme=='dark' %}selected{% endif %}>Dark</option></select></div>
+          <div class="col-6"><label class="form-label small">Time Format</label><select name="time_format" class="form-select form-select-sm"><option value="12h" {% if pref.time_format=='12h' %}selected{% endif %}>12-hour</option><option value="24h" {% if pref.time_format=='24h' %}selected{% endif %}>24-hour</option></select></div>
+        </div>
+        <div class="mb-2"><label class="form-label small">Custom Categories (comma-separated)</label><input type="text" name="custom_categories" class="form-control form-control-sm" value="{{ custom_cats }}"></div>
+        <div class="form-check mb-1"><input type="checkbox" name="email_notifications" class="form-check-input" {% if pref.email_notifications %}checked{% endif %}><label class="form-check-label small">Email notifications</label></div>
+        <div class="form-check mb-3"><input type="checkbox" name="privacy_hide_journal_preview" class="form-check-input" {% if pref.privacy_hide_journal_preview %}checked{% endif %}><label class="form-check-label small">Hide private journal previews on shared screens</label></div>
+        <button type="submit" class="btn sl-btn-primary btn-sm">Save Preferences</button>
+      </form>
+    </div>
+
+    <div class="sl-card p-4 mb-4">
+      <h2 class="h6 fw-bold mb-2">Export Personal Records</h2>
+      <p class="small text-muted">Download a portable copy of all your tasks, meals, wellness logs, goals, and journal entries.</p>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('settings.export_json') }}" class="btn btn-sm sl-btn-soft"><i class="bi bi-filetype-json me-1"></i>Export JSON</a>
+        <a href="{{ url_for('settings.export_csv') }}" class="btn btn-sm sl-btn-soft"><i class="bi bi-filetype-csv me-1"></i>Export CSV</a>
+      </div>
+    </div>
+
+    <div class="sl-card p-4 border-danger">
+      <h2 class="h6 fw-bold text-danger mb-2">Danger Zone — Delete Account</h2>
+      <p class="small text-muted">Permanently removes your account and all associated private records. Type <strong>{{ current_user.email }}</strong> to confirm.</p>
+      <form method="POST" action="{{ url_for('settings.delete_account') }}" class="d-flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="email" name="confirm_email" class="form-control form-control-sm" placeholder="Type your email to confirm" required>
+        <button type="submit" class="btn btn-sm btn-danger">Delete Account</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

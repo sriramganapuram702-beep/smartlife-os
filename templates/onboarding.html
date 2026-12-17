@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Personalize Your Workspace — SmartLife OS{% endblock %}
+{% block body %}
+<div class="container py-5" style="max-width:740px;">
+  <div class="sl-card p-4 p-md-5">
+    <div class="d-flex align-items-center gap-3 mb-3">
+      <span class="sl-brand-badge"><i class="bi bi-stars"></i></span>
+      <div>
+        <h2 class="h4 fw-bold mb-0">Welcome, {{ current_user.full_name }}!</h2>
+        <div class="text-muted small">Set up your personal mode and daily targets. You can update these anytime in Settings.</div>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('main.onboarding') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Choose Your Primary Mode</label>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="sl-card p-3 d-block cursor-pointer sl-card-interactive">
+              <input type="radio" name="user_type" value="student" class="form-check-input me-2" {% if current_user.user_type == 'student' %}checked{% endif %}>
+              <strong>Student Mode</strong>
+              <div class="small text-muted mt-1">Unlocks subjects, class timetable, assignments, exam countdowns & study analytics.</div>
+            </label>
+          </div>
+          <div class="col-md-6">
+            <label class="sl-card p-3 d-block cursor-pointer sl-card-interactive">
+              <input type="radio" name="user_type" value="general" class="form-check-input me-2" {% if current_user.user_type != 'student' %}checked{% endif %}>
+              <strong>General User Mode</strong>
+              <div class="small text-muted mt-1">Tailored for work, meetings, personal projects, bills, errands & balanced wellness.</div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Daily Calorie Target (kcal)</label>
+          <input type="number" name="daily_calorie_target" class="form-control" value="{{ current_user.daily_calorie_target }}" min="1000" max="6000" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Daily Protein Target (g)</label>
+          <input type="number" name="daily_protein_target" class="form-control" value="{{ current_user.daily_protein_target }}" min="25" max="300" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Water Target (ml)</label>
+          <input type="number" name="daily_water_target_ml" class="form-control" value="{{ current_user.daily_water_target_ml }}" min="500" max="8000" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Exercise Goal (min/day)</label>
+          <input type="number" name="daily_exercise_target_minutes" class="form-control" value="{{ current_user.daily_exercise_target_minutes }}" min="10" max="300" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Sleep Target (hours)</label>
+          <input type="number" step="0.5" name="daily_sleep_target_hours" class="form-control" value="{{ current_user.daily_sleep_target_hours }}" min="4" max="14" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold">Study / Deep Work (hrs/day)</label>
+          <input type="number" step="0.5" name="daily_study_target_hours" class="form-control" value="{{ current_user.daily_study_target_hours }}" min="0.5" max="16" required>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Timezone</label>
+          <select name="timezone_name" class="form-select">
+            <option value="Asia/Kolkata" selected>Asia/Kolkata (IST)</option>
+            <option value="UTC">UTC</option>
+            <option value="America/New_York">America/New_York</option>
+            <option value="Europe/London">Europe/London</option>
+            <option value="Asia/Singapore">Asia/Singapore</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Theme Preference</label>
+          <select name="theme" class="form-select">
+            <option value="light">Clean Light Mode</option>
+            <option value="dark">Midnight Dark Mode</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Custom Categories (comma-separated, optional)</label>
+          <input type="text" name="custom_categories" class="form-control" placeholder="e.g., Office Work, Meetings, Family, Travel, Bills, Cooking">
+        </div>
+      </div>
+
+      <button type="submit" class="btn sl-btn-primary w-100 py-2">Launch My SmartLife OS Dashboard</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

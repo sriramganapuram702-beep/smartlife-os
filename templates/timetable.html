@@ -1,0 +1,120 @@
+{% extends "app_base.html" %}
+{% block title %}Smart Timetable & Calendar — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Smart Timetable & Calendar</h1>
+    <div class="text-muted small">Showing {{ view_mode|title }} view ({{ start_d }} to {{ end_d }}) · Conflict detection active</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('timetable.index', view='day', date=selected_date) }}" class="sl-pill-option {% if view_mode=='day' %}active{% endif %}">Day</a>
+    <a href="{{ url_for('timetable.index', view='week', date=selected_date) }}" class="sl-pill-option {% if view_mode=='week' %}active{% endif %}">Week</a>
+    <a href="{{ url_for('timetable.index', view='month', date=selected_date) }}" class="sl-pill-option {% if view_mode=='month' %}active{% endif %}">Month</a>
+    <a href="{{ url_for('timetable.export_ics') }}" class="btn sl-btn-soft btn-sm"><i class="bi bi-download me-1"></i>Export .ICS</a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sl-card p-3 mb-3">
+      <h2 class="h6 fw-bold mb-3">Schedule Time Block</h2>
+      <form method="POST" action="{{ url_for('timetable.add_entry') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-2"><label class="form-label small fw-semibold">Title</label><input type="text" name="title" class="form-control form-control-sm" required></div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Date</label><input type="date" name="activity_date" class="form-control form-control-sm" value="{{ selected_date }}"></div>
+          <div class="col-6"><label class="form-label small">Type</label>
+            <select name="block_type" class="form-select form-select-sm">
+              <option value="personal">Personal</option>
+              <option value="study">Study</option>
+              <option value="work">Work</option>
+              <option value="exercise">Exercise</option>
+              <option value="meal">Meal</option>
+              <option value="goal">Goal</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Start</label><input type="time" name="start_time" class="form-control form-control-sm" value="09:00" required></div>
+          <div class="col-6"><label class="form-label small">End</label><input type="time" name="end_time" class="form-control form-control-sm" value="10:00" required></div>
+        </div>
+        <div class="mb-2"><label class="form-label small">Category</label><input type="text" name="category" class="form-control form-control-sm" value="Focus"></div>
+        <div class="mb-2"><label class="form-label small">Link Task (optional)</label>
+          <select name="linked_task_id" class="form-select form-select-sm"><option value="">None</option>{% for t in tasks %}<option value="{{ t.id }}">{{ t.title }}</option>{% endfor %}</select>
+        </div>
+        <div class="form-check mb-3">
+          <input type="checkbox" name="is_fixed" class="form-check-input" id="fixedCheck">
+          <label class="form-check-label small" for="fixedCheck">Fixed commitment (AI respects this slot)</label>
+        </div>
+        <button type="submit" class="btn sl-btn-primary btn-sm w-100">Add Time Block</button>
+      </form>
+    </div>
+
+    <div class="sl-card p-3">
+      <h3 class="h6 fw-bold mb-2"><i class="bi bi-clock-history text-success me-1"></i>Free Slots on {{ selected_date }}</h3>
+      {% for slot in free_slots %}
+      <div class="d-flex justify-content-between small py-1 border-bottom">
+        <span>{{ slot.start_time }} – {{ slot.end_time }}</span>
+        <span class="badge bg-success-subtle text-success">{{ slot.duration_minutes }} min open</span>
+      </div>
+      {% else %}
+      <div class="small text-muted">No open windows >= 20 min found today.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-3">Scheduled Activities (Drag date/time to reschedule)</h2>
+      {% if entries %}
+        {% for day_key, day_items in by_day.items() %}
+        <div class="mb-3">
+          <div class="fw-bold small text-primary mb-2">{{ day_key }}</div>
+          {% for e in day_items %}
+          <div class="p-2 mb-2 rounded border d-flex flex-wrap justify-content-between align-items-center gap-2 {% if e.id in overlap_ids %}border-warning bg-warning-subtle{% endif %}">
+            <div>
+              <div class="fw-semibold small">
+                {{ e.title }}
+                {% if e.id in overlap_ids %}<span class="badge bg-warning text-dark ms-1">Overlap Conflict</span>{% endif %}
+                {% if e.is_fixed %}<span class="badge bg-dark ms-1">Fixed</span>{% endif %}
+              </div>
+              <div class="small text-muted">{{ e.start_time }} – {{ e.end_time }} · {{ e.category }} ({{ e.block_type }})</div>
+            </div>
+            <div class="d-flex gap-1 align-items-center">
+              <input type="time" class="form-control form-control-sm" style="width:105px;" value="{{ e.start_time }}" id="mv-start-{{ e.id }}">
+              <input type="time" class="form-control form-control-sm" style="width:105px;" value="{{ e.end_time }}" id="mv-end-{{ e.id }}">
+              <button class="btn btn-sm sl-btn-soft py-0 px-2" onclick="moveSlot({{ e.id }}, '{{ e.activity_date }}')">Move</button>
+              <form method="POST" action="{{ url_for('timetable.delete_entry', entry_id=e.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="text-center text-muted py-5">No blocks scheduled in this range. Add your first block or use the AI Life Assistant!</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block app_scripts %}
+<script>
+  async function moveSlot(id, actDate) {
+    const start_time = document.getElementById(`mv-start-${id}`).value;
+    const end_time = document.getElementById(`mv-end-${id}`).value;
+    const { ok, data } = await window.SmartLife.apiFetch(`/timetable/${id}/move`, {
+      method: "POST",
+      body: JSON.stringify({ activity_date: actDate, start_time, end_time })
+    });
+    if (ok) {
+      if (data.has_conflict) window.SmartLife.showToast("Moved, but overlaps another block!", "warning");
+      else location.reload();
+    }
+  }
+</script>
+{% endblock %}

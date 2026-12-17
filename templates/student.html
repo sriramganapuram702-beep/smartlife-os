@@ -1,0 +1,119 @@
+{% extends "app_base.html" %}
+{% block title %}Student Academic Hub — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Student Mode — Academic Dashboard</h1>
+    <div class="text-muted small">Total recorded study: {{ total_study_hours }} hrs · Subjects, class timetable, assignments, exams & revision</div>
+  </div>
+  <a href="{{ url_for('ai_assistant.index') }}" class="btn sl-btn-primary btn-sm"><i class="bi bi-stars me-1"></i>Generate Exam Revision Plan</a>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for st in subject_stats %}
+  <div class="col-md-4">
+    <div class="sl-card p-3">
+      <div class="d-flex justify-content-between">
+        <strong>{{ st.subject.name }}</strong>
+        <span class="badge bg-primary-subtle text-primary">{{ st.subject.code or 'SUB' }}</span>
+      </div>
+      <div class="small text-muted mt-1">{{ st.hours_logged }}h logged · {{ st.pending_assignments }} pending assignment(s)</div>
+      <div class="progress mt-2" style="height:6px;">
+        <div class="progress-bar" style="width:{{ [((st.hours_logged / st.subject.target_hours_weekly) * 100)|round|int, 100]|min }}%"></div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12"><div class="sl-card p-3 text-muted small">Add your first subject below to organize classes, assignments, and exams.</div></div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="sl-card p-3 mb-3">
+      <h2 class="h6 fw-bold mb-2">Add Subject</h2>
+      <form method="POST" action="{{ url_for('student.add_subject') }}" class="row g-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-8"><input type="text" name="name" class="form-control form-control-sm" placeholder="Subject name (e.g. Data Structures)" required></div>
+        <div class="col-4"><input type="text" name="code" class="form-control form-control-sm" placeholder="CS201"></div>
+        <div class="col-6"><input type="text" name="instructor" class="form-control form-control-sm" placeholder="Instructor"></div>
+        <div class="col-6"><input type="number" step="0.5" name="target_hours_weekly" class="form-control form-control-sm" value="5" placeholder="Target hrs/wk"></div>
+        <div class="col-12"><button type="submit" class="btn sl-btn-primary btn-sm w-100">Add Subject</button></div>
+      </form>
+    </div>
+
+    <div class="sl-card p-3 mb-3">
+      <h2 class="h6 fw-bold mb-2">Add Assignment / Project</h2>
+      <form method="POST" action="{{ url_for('student.add_assignment') }}" class="row g-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-12"><input type="text" name="title" class="form-control form-control-sm" placeholder="Assignment title" required></div>
+        <div class="col-6">
+          <select name="subject_id" class="form-select form-select-sm"><option value="">Subject (optional)</option>{% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select>
+        </div>
+        <div class="col-6"><input type="date" name="due_date" class="form-control form-control-sm" value="{{ today_str }}"></div>
+        <div class="col-6"><select name="item_type" class="form-select form-select-sm"><option value="assignment">Assignment</option><option value="project">Project</option></select></div>
+        <div class="col-6"><select name="priority" class="form-select form-select-sm"><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+        <div class="col-12 form-check ms-2"><input type="checkbox" name="sync_task" class="form-check-input" id="syncAsgnTask" checked><label class="form-check-label small" for="syncAsgnTask">Sync deadline to Tasks</label></div>
+        <div class="col-12"><button type="submit" class="btn sl-btn-soft btn-sm w-100">Save Assignment</button></div>
+      </form>
+    </div>
+
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-2">Log Study / Revision Session</h2>
+      <form method="POST" action="{{ url_for('student.add_study_session') }}" class="row g-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-6"><select name="subject_id" class="form-select form-select-sm"><option value="">Subject</option>{% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+        <div class="col-6"><input type="number" name="duration_minutes" class="form-control form-control-sm" value="45" min="5" placeholder="Minutes"></div>
+        <div class="col-8"><input type="text" name="topic" class="form-control form-control-sm" placeholder="Topic covered"></div>
+        <div class="col-4"><select name="session_type" class="form-select form-select-sm"><option value="study">Study</option><option value="revision">Revision</option><option value="practice">Practice</option></select></div>
+        <div class="col-12"><button type="submit" class="btn sl-btn-primary btn-sm w-100">Log Study Session</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="sl-card p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 fw-bold mb-0">Upcoming Exams & Countdown</h2>
+      </div>
+      <form method="POST" action="{{ url_for('student.add_exam') }}" class="row g-2 mb-3 pb-3 border-bottom">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-5"><input type="text" name="title" class="form-control form-control-sm" placeholder="Exam title (e.g. Midterm)" required></div>
+        <div class="col-md-4"><input type="date" name="exam_date" class="form-control form-control-sm" value="{{ today_str }}"></div>
+        <div class="col-md-3"><button type="submit" class="btn sl-btn-soft btn-sm w-100">Add Exam</button></div>
+      </form>
+      {% for ec in exam_cards %}
+      <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+        <div><strong>{{ ec.exam.title }}</strong> · {{ ec.exam.exam_date }} ({{ ec.exam.start_time }})</div>
+        <span class="badge {{ 'bg-danger' if ec.days_left <= 3 else 'bg-primary-subtle text-primary' }}">
+          {% if ec.days_left >= 0 %}{{ ec.days_left }} day(s) left{% else %}Completed{% endif %}
+        </span>
+      </div>
+      {% else %}
+      <div class="small text-muted">No exams scheduled yet.</div>
+      {% endfor %}
+    </div>
+
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-2">Assignments & Projects</h2>
+      {% for a in assignments %}
+      <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+        <div>
+          <span class="{% if a.status == 'completed' %}text-decoration-line-through text-muted{% endif %} fw-semibold">{{ a.title }}</span>
+          <div class="text-muted">Due {{ a.due_date }} · {{ a.priority }}</div>
+        </div>
+        <form method="POST" action="{{ url_for('student.complete_assignment', asgn_id=a.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm {{ 'btn-success' if a.status == 'completed' else 'btn-outline-success' }} py-0 px-2">
+            {{ 'Done' if a.status == 'completed' else 'Mark Done' }}
+          </button>
+        </form>
+      </div>
+      {% else %}
+      <div class="small text-muted">No assignments yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

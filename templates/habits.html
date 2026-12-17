@@ -1,0 +1,71 @@
+{% extends "app_base.html" %}
+{% block title %}Habit Tracker — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Habit Consistency & Streaks</h1>
+    <div class="text-muted small">Build gentle, sustainable routines with 14-day history and shareable streak milestones.</div>
+  </div>
+  <a href="{{ url_for('goals.achievements') }}" class="btn sl-btn-soft btn-sm"><i class="bi bi-share me-1"></i>Share Streak Card</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-3">Create Custom Habit</h2>
+      <form method="POST" action="{{ url_for('wellness.create_habit') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-2"><label class="form-label small fw-semibold">Habit Name</label><input type="text" name="name" class="form-control form-control-sm" required placeholder="e.g. Read 20 pages"></div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Category</label><input type="text" name="category" class="form-control form-control-sm" value="Personal"></div>
+          <div class="col-6"><label class="form-label small">Frequency</label>
+            <select name="frequency" class="form-select form-select-sm"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="custom">Custom</option></select>
+          </div>
+        </div>
+        <div class="mb-3"><label class="form-label small">Schedule Days</label><input type="text" name="schedule_days" class="form-control form-control-sm" value="Mon,Tue,Wed,Thu,Fri,Sat,Sun"></div>
+        <button type="submit" class="btn sl-btn-primary btn-sm w-100">Add Habit</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="row g-3">
+      {% for hv in habit_views %}
+      <div class="col-12">
+        <div class="sl-card p-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+              <div class="fw-bold">{{ hv.habit.name }}</div>
+              <div class="small text-muted">{{ hv.habit.category }} · {{ hv.habit.frequency|title }} · {{ hv.total_done }} total check-ins</div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge bg-success-subtle text-success"><i class="bi bi-fire"></i> {{ hv.streak }} day streak</span>
+              <form method="POST" action="{{ url_for('wellness.toggle_habit', habit_id=hv.habit.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="log_date" value="{{ today_str }}">
+                <button class="btn btn-sm {{ 'btn-success' if hv.done_today else 'sl-btn-primary' }}">
+                  {{ 'Completed Today' if hv.done_today else 'Check In Today' }}
+                </button>
+              </form>
+              <form method="POST" action="{{ url_for('wellness.delete_habit', habit_id=hv.habit.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-danger py-1 px-2"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
+          </div>
+          <div class="d-flex gap-1 align-items-center flex-wrap mt-2">
+            <span class="small text-muted me-2">14-day view:</span>
+            {% for d in hv.recent_days %}
+            <span class="sl-habit-dot {% if d.done %}done{% endif %}" title="{{ d.date }}"></span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="col-12"><div class="sl-card p-4 text-center text-muted small">No habits added yet. Every small consistent step counts — add one on the left!</div></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

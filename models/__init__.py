@@ -1,0 +1,68 @@
+"""Centralized export of all SmartLife OS SQLAlchemy models."""
+from models.academic import Assignment, ClassSchedule, Examination, StudySession, Subject
+from models.growth import (
+    Achievement,
+    FocusSession,
+    Goal,
+    GoalMilestone,
+    JournalEntry,
+    Notification,
+    Reminder,
+    UserAchievement,
+    UserSyncSnapshot,
+)
+from models.planning import (
+    DailySubmission,
+    MyDayActivity,
+    Subtask,
+    Task,
+    TaskDependency,
+    TaskHistory,
+    TimetableEntry,
+)
+from models.user import ActivityLog, DashboardWidget, OTPVerification, User, UserPreference
+from models.wellness import (
+    EntertainmentLog,
+    ExerciseLog,
+    Habit,
+    HabitLog,
+    MealLog,
+    SleepRecord,
+    WaterLog,
+)
+
+__all__ = [
+    "User",
+    "UserPreference",
+    "OTPVerification",
+    "DashboardWidget",
+    "ActivityLog",
+    "Task",
+    "Subtask",
+    "TaskDependency",
+    "TaskHistory",
+    "TimetableEntry",
+    "MyDayActivity",
+    "DailySubmission",
+    "Subject",
+    "ClassSchedule",
+    "Assignment",
+    "Examination",
+    "StudySession",
+    "MealLog",
+    "WaterLog",
+    "ExerciseLog",
+    "Habit",
+    "HabitLog",
+    "SleepRecord",
+    "EntertainmentLog",
+    "Goal",
+    "GoalMilestone",
+    "Reminder",
+    "Notification",
+    "Achievement",
+    "UserAchievement",
+    "JournalEntry",
+    "FocusSession",
+    "UserSyncSnapshot",
+]

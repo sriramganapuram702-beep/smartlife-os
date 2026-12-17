@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}SmartLife OS — One Platform. Your Entire Life.{% endblock %}
+{% block body %}
+<nav class="navbar navbar-expand-lg border-bottom sticky-top" style="background:var(--sl-surface);">
+  <div class="container py-1">
+    <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ url_for('main.landing') }}">
+      <span class="sl-brand-badge"><i class="bi bi-layers-half"></i></span>
+      <span>SmartLife OS</span>
+    </a>
+    <div class="d-flex align-items-center gap-2">
+      <button class="btn sl-btn-soft btn-sm" onclick="window.SmartLife.toggleTheme()" aria-label="Toggle Theme"><i class="bi bi-circle-half"></i></button>
+      <a href="{{ url_for('auth.login') }}" class="btn sl-btn-soft">Sign In</a>
+      <a href="{{ url_for('auth.register') }}" class="btn sl-btn-primary">Get Started Free</a>
+    </div>
+  </div>
+</nav>
+
+<section class="py-5">
+  <div class="container py-lg-5">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="badge rounded-pill px-3 py-2 mb-3" style="background:var(--sl-gradient-soft);color:var(--sl-primary);">
+          <i class="bi bi-stars me-1"></i> One Platform. Your Entire Life.
+        </span>
+        <h1 class="display-5 fw-bold lh-sm mb-3">Organize your routine, academics, wellness & goals in one connected OS.</h1>
+        <p class="lead text-muted mb-4">
+          SmartLife OS unifies My Day planning, smart timetables, student & work tracking, meal & hydration logs, exercise, habits, sleep, focus timers, and AI-assisted scheduling.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{{ url_for('auth.register') }}" class="btn sl-btn-primary btn-lg px-4">Create Free Account <i class="bi bi-arrow-right ms-1"></i></a>
+          <a href="{{ url_for('auth.login') }}" class="btn sl-btn-soft btn-lg px-4">Sign In</a>
+        </div>
+        <div class="d-flex flex-wrap gap-4 mt-4 text-muted small">
+          <span><i class="bi bi-shield-check text-success me-1"></i> Email OTP Verified</span>
+          <span><i class="bi bi-phone text-primary me-1"></i> Installable PWA</span>
+          <span><i class="bi bi-cpu text-info me-1"></i> Explainable AI Planner</span>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="sl-card p-4">
+          <div class="row g-3">
+            <div class="col-6">
+              <div class="p-3 rounded-3 border sl-card-interactive">
+                <div class="sl-stat-icon mb-2"><i class="bi bi-sun"></i></div>
+                <div class="fw-bold">My Day & Timetable</div>
+                <div class="small text-muted">Morning-to-night timeline synced with tasks & conflict alerts.</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3 border sl-card-interactive">
+                <div class="sl-stat-icon mb-2"><i class="bi bi-mortarboard"></i></div>
+                <div class="fw-bold">Student & Work Modes</div>
+                <div class="small text-muted">Exams, assignments, subjects or office projects & bills.</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3 border sl-card-interactive">
+                <div class="sl-stat-icon mb-2"><i class="bi bi-egg-fried"></i></div>
+                <div class="fw-bold">Meals & Hydration</div>
+                <div class="small text-muted">Track daily meals, optional macros, fruits, veggies & water intake.</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="p-3 rounded-3 border sl-card-interactive">
+                <div class="sl-stat-icon mb-2"><i class="bi bi-activity"></i></div>
+                <div class="fw-bold">Exercise & Habits</div>
+                <div class="small text-muted">Log workouts, build daily habits & share 7/14/30-day streak cards.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

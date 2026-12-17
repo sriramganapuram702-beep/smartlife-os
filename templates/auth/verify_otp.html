@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Verify Email OTP — SmartLife OS{% endblock %}
+{% block body %}
+<div class="container min-vh-100 d-flex align-items-center justify-content-center py-5">
+  <div class="sl-card p-4 p-md-5 w-100" style="max-width:450px;">
+    <div class="text-center mb-4">
+      <div class="sl-stat-icon mx-auto mb-3"><i class="bi bi-envelope-check"></i></div>
+      <h1 class="h4 fw-bold">Verify your email</h1>
+      <p class="text-muted small">Enter the 6-digit code sent to <strong>{{ email or 'your email' }}</strong>.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }} small py-2">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.verify_email') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3">
+        <label class="form-label small fw-semibold">Email</label>
+        <input type="email" name="email" class="form-control" value="{{ email }}" required>
+      </div>
+      <div class="mb-4">
+        <label class="form-label small fw-semibold">6-Digit OTP Code</label>
+        <input type="text" name="otp_code" class="form-control form-control-lg text-center fw-bold" maxlength="6" pattern="\d{6}" placeholder="123456" required>
+      </div>
+      <button type="submit" class="btn sl-btn-primary w-100 py-2">Verify & Activate Account</button>
+    </form>
+
+    <form method="POST" action="{{ url_for('auth.resend_otp') }}" class="mt-3 text-center">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="email" value="{{ email }}">
+      <input type="hidden" name="purpose" value="register">
+      <button type="submit" class="btn btn-link btn-sm text-decoration-none">Resend Verification Code</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

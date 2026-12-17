@@ -1,0 +1,58 @@
+{% extends "app_base.html" %}
+{% block title %}Daily Reflection & Journal — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Private Reflection & Journal</h1>
+    <div class="text-muted small">Strictly private to your account ({{ current_user.email }}).</div>
+  </div>
+  <form method="GET" class="d-flex gap-2">
+    <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Search journal...">
+    <button type="submit" class="btn sl-btn-soft btn-sm">Search</button>
+  </form>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-3">Write Today's Reflection</h2>
+      <form method="POST" action="{{ url_for('journal.save') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Date</label><input type="date" name="entry_date" class="form-control form-control-sm" value="{{ today_str }}"></div>
+          <div class="col-6"><label class="form-label small">Mood</label>
+            <select name="mood" class="form-select form-select-sm"><option>Balanced</option><option>Energized</option><option>Focused</option><option>Grateful</option><option>Tired</option><option>Stressed</option></select>
+          </div>
+        </div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Daily Accomplishments</label><textarea name="accomplishments" class="form-control form-control-sm" rows="2"></textarea></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Things Learned</label><textarea name="learned" class="form-control form-control-sm" rows="2"></textarea></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Important Events</label><textarea name="important_events" class="form-control form-control-sm" rows="2"></textarea></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Tomorrow's Priorities</label><textarea name="tomorrow_priorities" class="form-control form-control-sm" rows="2"></textarea></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Personal Notes</label><textarea name="personal_notes" class="form-control form-control-sm" rows="2"></textarea></div>
+        <button type="submit" class="btn sl-btn-primary btn-sm w-100">Save Private Entry</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    {% for e in entries %}
+    <div class="sl-card p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div><strong>{{ e.entry_date }}</strong> <span class="badge bg-primary-subtle text-primary ms-1">{{ e.mood }}</span></div>
+        <form method="POST" action="{{ url_for('journal.delete', entry_id=e.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="bi bi-trash"></i></button>
+        </form>
+      </div>
+      {% if e.accomplishments %}<div class="small mb-1"><strong>Accomplished:</strong> {{ e.accomplishments }}</div>{% endif %}
+      {% if e.learned %}<div class="small mb-1"><strong>Learned:</strong> {{ e.learned }}</div>{% endif %}
+      {% if e.tomorrow_priorities %}<div class="small mb-1"><strong>Tomorrow:</strong> {{ e.tomorrow_priorities }}</div>{% endif %}
+      {% if e.personal_notes %}<div class="small text-muted">{{ e.personal_notes }}</div>{% endif %}
+    </div>
+    {% else %}
+    <div class="sl-card p-4 text-center text-muted small">No journal reflections yet. Take 2 minutes at the end of your day to reflect.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

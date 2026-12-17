@@ -1,0 +1,254 @@
+{% extends "app_base.html" %}
+{% block title %}Dashboard — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ greeting }}, {{ current_user.full_name.split()[0] }}</h1>
+    <div class="text-muted small">{{ today_str }} · {{ current_user.user_type|title }} Mode · Real-time database overview</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('my_day.index') }}" class="btn sl-btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Plan My Day</a>
+    <a href="{{ url_for('tasks.index') }}" class="btn sl-btn-soft btn-sm"><i class="bi bi-check2-square me-1"></i>New Task</a>
+    <a href="{{ url_for('wellness.meals') }}" class="btn sl-btn-soft btn-sm"><i class="bi bi-egg-fried me-1"></i>Log Meal</a>
+    <button type="button" class="btn sl-btn-soft btn-sm" data-bs-toggle="modal" data-bs-target="#customizeWidgetsModal">
+      <i class="bi bi-sliders me-1"></i>Customize Widgets
+    </button>
+  </div>
+</div>
+
+{% if is_first_time_empty %}
+<div class="sl-card p-4 mb-4" style="background:var(--sl-gradient-soft);border-color:rgba(79,70,229,0.35);">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div>
+      <h2 class="h5 fw-bold mb-1"><i class="bi bi-compass me-2 text-primary"></i>Start your first day in SmartLife OS</h2>
+      <p class="small text-muted mb-0">Your analytics stay 100% genuine — add a task, plan a My Day block, or log a meal or habit to see live progress.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('tasks.index') }}" class="btn sl-btn-primary btn-sm">Add First Task</a>
+      <a href="{{ url_for('wellness.habits') }}" class="btn sl-btn-soft btn-sm">Create Habit</a>
+      <a href="{{ url_for('ai_assistant.index') }}" class="btn sl-btn-soft btn-sm">Ask AI Planner</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Live KPI Strip -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="sl-card p-3 sl-card-interactive">
+      <div class="text-muted small">Tasks Completed</div>
+      <div class="fs-4 fw-bold">{{ completed_tasks }} / {{ total_tasks }}</div>
+      <div class="small text-muted">{{ tasks_today|length }} due today</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="sl-card p-3 sl-card-interactive">
+      <div class="text-muted small">Nutrition Today</div>
+      <div class="fs-4 fw-bold">{{ kcal_today|int }} <span class="fs-6 fw-normal text-muted">kcal</span></div>
+      <div class="small text-muted">Target {{ current_user.daily_calorie_target }} · {{ protein_today }}g protein</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="sl-card p-3 sl-card-interactive">
+      <div class="text-muted small">Water & Exercise</div>
+      <div class="fs-4 fw-bold">{{ water_today }} <span class="fs-6 fw-normal text-muted">ml</span></div>
+      <div class="small text-muted">{{ exercise_mins_today }} / {{ current_user.daily_exercise_target_minutes }} min active</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="sl-card p-3 sl-card-interactive">
+      <div class="text-muted small">{% if current_user.user_type == 'student' %}Study Today{% else %}Exercise Today{% endif %}</div>
+      <div class="fs-4 fw-bold">
+        {% if current_user.user_type == 'student' %}{{ study_hours_today }}h{% else %}{{ exercise_mins_today }}m{% endif %}
+      </div>
+      <div class="small text-muted">Last sleep: {{ latest_sleep.duration_hours ~ 'h' if latest_sleep else 'Not logged' }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Customizable Widget Grid -->
+<div class="row g-3" id="sl-widget-grid">
+  {% for w in widgets if w.is_visible %}
+  <div class="col-12 {{ w.size }}" data-widget-id="{{ w.id }}">
+    <div class="sl-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+        <h3 class="h6 fw-bold mb-0">{{ w.title }}</h3>
+        <button class="btn btn-sm text-muted py-0 px-1" onclick="hideWidget({{ w.id }})" title="Hide widget" aria-label="Hide widget">
+          <i class="bi bi-eye-slash"></i>
+        </button>
+      </div>
+
+      {% if w.widget_key == 'daily_progress' %}
+        <div class="mb-2 d-flex justify-content-between small"><span>Water ({{ water_today }}/{{ current_user.daily_water_target_ml }} ml)</span><span>{{ [((water_today / current_user.daily_water_target_ml) * 100)|round|int, 100]|min }}%</span></div>
+        <div class="progress mb-3" style="height:8px;"><div class="progress-bar bg-info" style="width:{{ [((water_today / current_user.daily_water_target_ml) * 100)|round|int, 100]|min }}%"></div></div>
+        <div class="mb-2 d-flex justify-content-between small"><span>Calories ({{ kcal_today|int }}/{{ current_user.daily_calorie_target }} kcal)</span><span>{{ [((kcal_today / current_user.daily_calorie_target) * 100)|round|int, 100]|min }}%</span></div>
+        <div class="progress mb-3" style="height:8px;"><div class="progress-bar bg-primary" style="width:{{ [((kcal_today / current_user.daily_calorie_target) * 100)|round|int, 100]|min }}%"></div></div>
+        <div class="mb-2 d-flex justify-content-between small"><span>Exercise ({{ exercise_mins_today }}/{{ current_user.daily_exercise_target_minutes }} min)</span><span>{{ [((exercise_mins_today / current_user.daily_exercise_target_minutes) * 100)|round|int, 100]|min }}%</span></div>
+        <div class="progress" style="height:8px;"><div class="progress-bar bg-success" style="width:{{ [((exercise_mins_today / current_user.daily_exercise_target_minutes) * 100)|round|int, 100]|min }}%"></div></div>
+
+      {% elif w.widget_key == 'todays_timetable' %}
+        {% if timetable_today %}
+          <div class="list-group list-group-flush">
+            {% for tt in timetable_today[:5] %}
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+              <div><strong>{{ tt.title }}</strong><div class="small text-muted">{{ tt.category }}</div></div>
+              <span class="badge bg-primary-subtle text-primary">{{ tt.start_time }} - {{ tt.end_time }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-muted small py-3 text-center">No timetable blocks today. <a href="{{ url_for('timetable.index') }}">Schedule your day</a></div>
+        {% endif %}
+
+      {% elif w.widget_key == 'upcoming_tasks' %}
+        {% if pending_tasks %}
+          <div class="list-group list-group-flush">
+            {% for t in pending_tasks[:5] %}
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+              <div>
+                <div class="fw-semibold small">{{ t.title }}</div>
+                <div class="text-muted" style="font-size:0.75rem;">{{ t.category }} · Due {{ t.due_date or 'No date' }}</div>
+              </div>
+              <span class="badge bg-secondary-subtle text-secondary">{{ t.priority }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-muted small py-3 text-center">No pending tasks. <a href="{{ url_for('tasks.index') }}">Create a task</a></div>
+        {% endif %}
+
+      {% elif w.widget_key == 'wellness_pulse' %}
+        <div class="row g-2 text-center">
+          <div class="col-4"><div class="p-2 rounded bg-light"><div class="small text-muted">Protein</div><div class="fw-bold">{{ protein_today }}g</div></div></div>
+          <div class="col-4"><div class="p-2 rounded bg-light"><div class="small text-muted">Exercise</div><div class="fw-bold">{{ exercise_mins_today }}m</div></div></div>
+          <div class="col-4"><div class="p-2 rounded bg-light"><div class="small text-muted">My Day</div><div class="fw-bold">{{ my_day_today|length }}</div></div></div>
+        </div>
+        <div class="mt-3 d-flex gap-2">
+          <form method="POST" action="{{ url_for('wellness.add_water') }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="amount_ml" value="250">
+            <button type="submit" class="btn btn-sm sl-pill-option">+250ml Water</button>
+          </form>
+          <a href="{{ url_for('wellness.exercise') }}" class="btn btn-sm sl-pill-option">Log Exercise</a>
+        </div>
+
+      {% elif w.widget_key == 'habit_streaks' %}
+        {% if habit_cards %}
+          {% for hc in habit_cards[:4] %}
+          <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+            <span class="small">{{ hc.habit.name }}</span>
+            <span class="badge bg-success-subtle text-success"><i class="bi bi-fire"></i> {{ hc.streak }}d</span>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-muted small py-3 text-center">No habits yet. <a href="{{ url_for('wellness.habits') }}">Start a habit</a></div>
+        {% endif %}
+
+      {% elif w.widget_key == 'sleep_recovery' %}
+        {% if latest_sleep %}
+          <div class="fs-4 fw-bold">{{ latest_sleep.duration_hours }} hrs</div>
+          <div class="small text-muted">Recorded {{ latest_sleep.sleep_date }} ({{ latest_sleep.actual_bedtime }} → {{ latest_sleep.actual_wakeup }})</div>
+        {% else %}
+          <div class="text-muted small py-3 text-center">No sleep records yet. <a href="{{ url_for('wellness.sleep') }}">Log sleep</a></div>
+        {% endif %}
+
+      {% elif w.widget_key == 'goal_progress' %}
+        {% if goals %}
+          {% for g in goals[:3] %}
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small"><span>{{ g.title }}</span><span>{{ g.progress_pct }}%</span></div>
+            <div class="progress" style="height:6px;"><div class="progress-bar" style="width:{{ g.progress_pct }}%"></div></div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-muted small py-3 text-center">No active goals. <a href="{{ url_for('goals.index') }}">Set a goal</a></div>
+        {% endif %}
+
+      {% elif w.widget_key == 'ai_recommendations' %}
+        <ul class="list-unstyled mb-2 small">
+          {% for c in ai_recs.checklist[:4] %}
+          <li class="mb-2"><span class="badge bg-primary-subtle text-primary me-1">{{ c.tag }}</span> {{ c.item }}</li>
+          {% endfor %}
+        </ul>
+        <a href="{{ url_for('ai_assistant.index') }}" class="btn btn-sm sl-btn-soft">Open AI Schedule Generator</a>
+
+      {% elif w.widget_key == 'weekly_chart' %}
+        <canvas id="dashboardWeeklyChart" height="160"></canvas>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Customize Widgets Modal -->
+<div class="modal fade" id="customizeWidgetsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Customize Dashboard Widgets</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted">Toggle visibility or reorder your dashboard cards:</p>
+        <div class="list-group mb-3" id="slWidgetConfigList">
+          {% for w in widgets %}
+          <div class="list-group-item d-flex justify-content-between align-items-center" data-id="{{ w.id }}">
+            <span class="small fw-semibold">{{ w.title }}</span>
+            <div class="d-flex gap-2 align-items-center">
+              <button class="btn btn-sm sl-btn-soft py-0 px-2" onclick="moveWidgetUp({{ w.id }})"><i class="bi bi-arrow-up"></i></button>
+              <button class="btn btn-sm {{ 'btn-success' if w.is_visible else 'btn-outline-secondary' }} py-0 px-2" onclick="toggleWidget({{ w.id }})">
+                {{ 'Visible' if w.is_visible else 'Hidden' }}
+              </button>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        <button class="btn btn-sm btn-outline-danger w-100" onclick="resetWidgets()">Reset Default Dashboard Layout</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block app_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  async function toggleWidget(id) {
+    await window.SmartLife.apiFetch("/api/widgets", { method: "POST", body: JSON.stringify({ action: "toggle", widget_id: id }) });
+    location.reload();
+  }
+  async function hideWidget(id) {
+    await window.SmartLife.apiFetch("/api/widgets", { method: "POST", body: JSON.stringify({ action: "remove", widget_id: id }) });
+    location.reload();
+  }
+  async function resetWidgets() {
+    await window.SmartLife.apiFetch("/api/widgets", { method: "POST", body: JSON.stringify({ action: "reset" }) });
+    location.reload();
+  }
+  async function moveWidgetUp(id) {
+    const items = Array.from(document.querySelectorAll("#slWidgetConfigList [data-id]")).map(el => Number(el.dataset.id));
+    const idx = items.indexOf(id);
+    if (idx > 0) {
+      [items[idx - 1], items[idx]] = [items[idx], items[idx - 1]];
+      await window.SmartLife.apiFetch("/api/widgets", { method: "POST", body: JSON.stringify({ action: "reorder", order_ids: items }) });
+      location.reload();
+    }
+  }
+
+  const ctx = document.getElementById("dashboardWeeklyChart");
+  if (ctx) {
+    new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: {{ weekly_report.charts.labels | tojson }},
+        datasets: [
+          { label: "Tasks Done", data: {{ weekly_report.charts.tasks_completed | tojson }}, backgroundColor: "#6366f1", borderRadius: 6 },
+          { label: "Exercise (min)", data: {{ weekly_report.charts.exercise_minutes | tojson }}, backgroundColor: "#06b6d4", borderRadius: 6 }
+        ]
+      },
+      options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+    });
+  }
+</script>
+{% endblock %}

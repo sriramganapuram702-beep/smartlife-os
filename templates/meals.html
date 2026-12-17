@@ -1,0 +1,128 @@
+{% extends "app_base.html" %}
+{% block title %}Meals, Nutrition & Water — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Meals, Nutrition & Hydration — {{ selected_date }}</h1>
+    <div class="text-muted small">Personal meal logging, optional macro summaries, fruits/vegetables, and hydration tracking (informational only).</div>
+  </div>
+  <form method="GET" class="d-flex gap-2">
+    <input type="date" name="date" class="form-control form-control-sm" value="{{ selected_date }}" onchange="this.form.submit()">
+  </form>
+</div>
+
+<!-- Summary Strip -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="sl-card p-3"><div class="small text-muted">Calories</div><div class="fs-4 fw-bold">{{ totals.calories|int }} <span class="fs-6 fw-normal text-muted">/ {{ current_user.daily_calorie_target }}</span></div></div></div>
+  <div class="col-6 col-md-3"><div class="sl-card p-3"><div class="small text-muted">Protein</div><div class="fs-4 fw-bold">{{ totals.protein }}g <span class="fs-6 fw-normal text-muted">/ {{ current_user.daily_protein_target }}g</span></div></div></div>
+  <div class="col-6 col-md-3"><div class="sl-card p-3"><div class="small text-muted">Carbs / Fat</div><div class="fs-5 fw-bold">{{ totals.carbs }}g / {{ totals.fat }}g</div><div class="small text-muted">Fruits: {{ totals.fruits }} · Veg: {{ totals.veggies }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="sl-card p-3"><div class="small text-muted">Water Intake</div><div class="fs-4 fw-bold text-info" id="slWaterTotalVal">{{ water_total }} ml</div><div class="small text-muted">Goal {{ current_user.daily_water_target_ml }} ml</div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <!-- Quick Water (Isolated from Meals) -->
+    <div class="sl-card p-3 mb-3">
+      <h2 class="h6 fw-bold mb-2"><i class="bi bi-droplet-fill text-info me-1"></i>Quick Water Log</h2>
+      <div class="d-flex flex-wrap gap-2">
+        {% for amt in [250, 500, 750] %}
+        <button type="button" class="btn btn-sm sl-pill-option" onclick="quickAddWater({{ amt }})">+{{ amt }} ml</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Clean Meal Logger -->
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-3">Log Meal</h2>
+      <form method="POST" action="{{ url_for('wellness.add_meal') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="log_date" value="{{ selected_date }}">
+        <div class="mb-2"><label class="form-label small fw-semibold">Food Name</label><input type="text" name="food_name" class="form-control form-control-sm" required placeholder="e.g. Oatmeal with berries & almonds"></div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Meal Category</label>
+            <select name="meal_category" class="form-select form-select-sm"><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="snacks">Snacks</option><option value="dinner">Dinner</option></select>
+          </div>
+          <div class="col-6"><label class="form-label small">Time</label><input type="time" name="log_time" class="form-control form-control-sm" value="08:30"></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-3"><label class="form-label small">kcal (opt)</label><input type="number" step="0.1" name="calories" class="form-control form-control-sm"></div>
+          <div class="col-3"><label class="form-label small">Protein (g)</label><input type="number" step="0.1" name="protein_g" class="form-control form-control-sm"></div>
+          <div class="col-3"><label class="form-label small">Carbs (g)</label><input type="number" step="0.1" name="carbs_g" class="form-control form-control-sm"></div>
+          <div class="col-3"><label class="form-label small">Fat (g)</label><input type="number" step="0.1" name="fat_g" class="form-control form-control-sm"></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Fruit servings</label><input type="number" step="0.5" name="fruits_servings" class="form-control form-control-sm" value="0"></div>
+          <div class="col-6"><label class="form-label small">Veg servings</label><input type="number" step="0.5" name="veggies_servings" class="form-control form-control-sm" value="0"></div>
+        </div>
+        <div class="mb-3"><label class="form-label small">Notes</label><textarea name="notes" class="form-control form-control-sm" rows="2"></textarea></div>
+        <button type="submit" class="btn sl-btn-primary btn-sm w-100">Save Meal Entry</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="sl-card p-3 mb-3">
+      <h2 class="h6 fw-bold mb-3">Today's Meal Log ({{ selected_date }})</h2>
+      {% if meal_rows %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead><tr class="small text-muted"><th>Meal</th><th>Food</th><th>Calories</th><th>Macros (P/C/F)</th><th></th></tr></thead>
+          <tbody class="small">
+            {% for m in meal_rows %}
+            <tr>
+              <td><span class="badge bg-primary-subtle text-primary text-capitalize">{{ m.meal_category }}</span><div class="text-muted">{{ m.log_time }}</div></td>
+              <td class="fw-semibold">{{ m.food_name }}</td>
+              <td>{{ (m.calories or 0)|round(0)|int }} kcal</td>
+              <td>{{ m.protein_g or 0 }}g / {{ m.carbs_g or 0 }}g / {{ m.fat_g or 0 }}g</td>
+              <td>
+                <form method="POST" action="{{ url_for('wellness.delete_meal', meal_id=m.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-outline-danger py-0 px-1"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-muted small py-3 text-center">No meals logged for {{ selected_date }} yet. Add a meal entry on the left!</div>
+      {% endif %}
+    </div>
+
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-3">Recent Meal History</h2>
+      {% if recent_history %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr class="small text-muted"><th>Date</th><th>Category</th><th>Food</th><th>Calories</th></tr></thead>
+          <tbody class="small">
+            {% for r in recent_history[:12] %}
+            <tr><td>{{ r.log_date }}</td><td class="text-capitalize">{{ r.meal_category }}</td><td>{{ r.food_name }}</td><td>{{ (r.calories or 0)|round(0)|int }} kcal</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-muted small">No past meal records yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block app_scripts %}
+<script>
+  async function quickAddWater(amount) {
+    const { ok, data } = await window.SmartLife.apiFetch("/water/add", {
+      method: "POST",
+      body: JSON.stringify({ amount_ml: amount, log_date: "{{ selected_date }}" })
+    });
+    if (ok && data.ok) {
+      document.getElementById("slWaterTotalVal").textContent = `${data.water_total_ml} ml`;
+      window.SmartLife.showToast(`+${amount} ml water logged (meals preserved).`, "success");
+    }
+  }
+</script>
+{% endblock %}

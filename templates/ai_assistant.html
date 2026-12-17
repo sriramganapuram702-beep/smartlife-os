@@ -1,0 +1,90 @@
+{% extends "app_base.html" %}
+{% block title %}AI Life Assistant — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1"><i class="bi bi-stars text-primary me-2"></i>AI Life Assistant & Smart Planner</h1>
+    <div class="text-muted small">Engine: {{ plan.engine }} · Suggestions require your explicit confirmation before saving to Timetable.</div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="sl-card p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Recommended Daily Schedule ({{ today_str }})</h2>
+        {% if plan.suggestions %}
+        <button class="btn btn-sm sl-btn-primary" onclick="confirmAndApplySchedule()">Confirm & Apply to Timetable</button>
+        {% endif %}
+      </div>
+      {% if plan.suggestions %}
+        {% for s in plan.suggestions %}
+        <div class="p-2 mb-2 rounded border d-flex justify-content-between align-items-start">
+          <div>
+            <div class="fw-semibold small">{{ s.title }}</div>
+            <div class="text-muted" style="font-size:0.78rem;">Why: {{ s.reason }}</div>
+          </div>
+          <span class="badge bg-primary-subtle text-primary">{{ s.start_time }} – {{ s.end_time }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="text-muted small py-3">Add tasks or exams to generate personalized time-blocked schedule suggestions!</div>
+      {% endif %}
+    </div>
+
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-2">Smart Daily Recommendations & Checklist</h2>
+      <ul class="list-group list-group-flush">
+        {% for c in recs.checklist %}
+        <li class="list-group-item px-0 small d-flex justify-content-between align-items-center">
+          <span><span class="badge bg-info-subtle text-info me-2">{{ c.tag }}</span>{{ c.item }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-3">Ask Your Life Assistant</h2>
+      <div class="d-flex flex-wrap gap-1 mb-2">
+        {% for q in ['Plan my day', 'Identify frequently postponed tasks', 'Help me prepare for upcoming exams', 'Review my remaining calorie and water budget'] %}
+        <button type="button" class="btn btn-sm sl-pill-option py-1 px-2" onclick="askMainAi('{{ q }}')">{{ q }}</button>
+        {% endfor %}
+      </div>
+      <div id="slMainAiOut" class="p-3 rounded bg-light small mb-3" style="min-height:180px;white-space:pre-wrap;">Select a quick question above or type your own prompt below.</div>
+      <form onsubmit="event.preventDefault(); askMainAi(document.getElementById('slMainAiInput').value);" class="d-flex gap-2">
+        <input type="text" id="slMainAiInput" class="form-control form-control-sm" placeholder="Ask about tasks, exams, meals, or goals...">
+        <button type="submit" class="btn btn-sm sl-btn-primary">Ask</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block app_scripts %}
+<script>
+  const suggestedBlocks = {{ plan.suggestions | tojson }};
+  async function confirmAndApplySchedule() {
+    if (!confirm(`Apply ${suggestedBlocks.length} suggested block(s) to your Timetable for {{ today_str }}?`)) return;
+    const { ok, data } = await window.SmartLife.apiFetch("/ai/api/apply-schedule", {
+      method: "POST",
+      body: JSON.stringify({ confirmed: true, blocks: suggestedBlocks })
+    });
+    if (ok && data.ok) {
+      window.SmartLife.showToast(`Applied ${data.created_count} block(s) to Timetable!`, "success");
+    }
+  }
+  async function askMainAi(text) {
+    if (!text.trim()) return;
+    const out = document.getElementById("slMainAiOut");
+    out.textContent = "Thinking using your live SmartLife OS records...";
+    const { ok, data } = await window.SmartLife.apiFetch("/ai/api/chat", {
+      method: "POST",
+      body: JSON.stringify({ message: text, date: window.SmartLife.getLocalDate() })
+    });
+    out.textContent = ok && data.reply ? data.reply : "Unable to respond right now.";
+  }
+</script>
+{% endblock %}

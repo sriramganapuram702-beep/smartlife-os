@@ -1,0 +1,161 @@
+{% extends "app_base.html" %}
+{% block title %}My Day — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">My Day — {{ selected_date }}</h1>
+    <div class="text-muted small">Morning, Afternoon, Evening & Night timeline connected to tasks & Forever Calendar History.</div>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <form method="GET" class="d-flex gap-2">
+      <input type="date" name="date" class="form-control form-control-sm" value="{{ selected_date }}" onchange="this.form.submit()">
+    </form>
+    <form method="POST" action="{{ url_for('my_day.submit_day') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="summary_date" value="{{ selected_date }}">
+      <button type="submit" class="btn sl-btn-primary btn-sm"><i class="bi bi-archive-fill me-1"></i>Submit & Archive Day</button>
+    </form>
+  </div>
+</div>
+
+{% if submission %}
+<div class="alert alert-success d-flex flex-wrap justify-content-between align-items-center">
+  <span><i class="bi bi-check-circle-fill me-2"></i><strong>Day Archived ({{ submission.summary_date }}):</strong> {{ submission.my_day_completed }}/{{ submission.my_day_total }} activities, {{ submission.calories_total|int }} kcal, {{ submission.water_ml }} ml water, {{ submission.exercise_minutes }} min exercise.</span>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-3">Add Routine Activity</h2>
+      <form method="POST" action="{{ url_for('my_day.add_activity') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="activity_date" value="{{ selected_date }}">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Title</label>
+          <input type="text" name="title" class="form-control form-control-sm" required placeholder="e.g. Morning Walk & Hydration">
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Period</label>
+            <select name="time_of_day" class="form-select form-select-sm">
+              <option value="morning">Morning</option>
+              <option value="afternoon">Afternoon</option>
+              <option value="evening">Evening</option>
+              <option value="night">Night</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Priority</label>
+            <select name="priority" class="form-select form-select-sm">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Start</label><input type="time" name="start_time" class="form-control form-control-sm" value="08:00"></div>
+          <div class="col-6"><label class="form-label small">End</label><input type="time" name="end_time" class="form-control form-control-sm" value="09:00"></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Category</label><input type="text" name="category" class="form-control form-control-sm" value="Routine"></div>
+          <div class="col-6">
+            <label class="form-label small">Link Task</label>
+            <select name="linked_task_id" class="form-select form-select-sm">
+              <option value="">None</option>
+              {% for t in tasks_available %}<option value="{{ t.id }}">{{ t.title }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small">Notes</label>
+          <textarea name="notes" class="form-control form-control-sm" rows="2"></textarea>
+        </div>
+        <div class="form-check mb-3">
+          <input type="checkbox" name="sync_timetable" class="form-check-input" id="syncTtCheck" checked>
+          <label class="form-check-label small" for="syncTtCheck">Also place on Timetable (linked, no duplicates)</label>
+        </div>
+        <button type="submit" class="btn sl-btn-primary btn-sm w-100">Add to My Day</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="row g-3">
+      {% for period, items in sections.items() %}
+      <div class="col-md-6">
+        <div class="sl-card p-3 h-100">
+          <h3 class="h6 fw-bold text-capitalize mb-3">
+            {% if period == 'morning' %}<i class="bi bi-sunrise text-warning me-1"></i>
+            {% elif period == 'afternoon' %}<i class="bi bi-sun text-primary me-1"></i>
+            {% elif period == 'evening' %}<i class="bi bi-sunset text-danger me-1"></i>
+            {% else %}<i class="bi bi-moon-stars text-info me-1"></i>{% endif %}
+            {{ period }}
+          </h3>
+          {% if items %}
+            {% for item in items %}
+            <div class="p-2 mb-2 rounded border">
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <div class="fw-semibold small {% if item.status == 'completed' %}text-decoration-line-through text-muted{% endif %}">{{ item.title }}</div>
+                  <div class="text-muted" style="font-size:0.75rem;">{{ item.start_time }}–{{ item.end_time }} · {{ item.category }} · <span class="badge bg-secondary-subtle text-secondary">{{ item.status }}</span></div>
+                </div>
+                <div class="d-flex gap-1">
+                  <form method="POST" action="{{ url_for('my_day.update_status', item_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="status" value="completed">
+                    <button class="btn btn-sm btn-outline-success py-0 px-1" title="Complete"><i class="bi bi-check"></i></button>
+                  </form>
+                  <form method="POST" action="{{ url_for('my_day.update_status', item_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="status" value="postponed">
+                    <button class="btn btn-sm btn-outline-warning py-0 px-1" title="Postpone to tomorrow"><i class="bi bi-arrow-right"></i></button>
+                  </form>
+                  <form method="POST" action="{{ url_for('my_day.delete_activity', item_id=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-outline-danger py-0 px-1" title="Delete"><i class="bi bi-trash"></i></button>
+                  </form>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="text-muted small">Nothing planned for {{ period }}.</div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Forever Calendar History -->
+    <div class="sl-card p-3 mt-4">
+      <h3 class="h6 fw-bold mb-3"><i class="bi bi-calendar-check me-2 text-primary"></i>Forever Calendar History (Archived Days)</h3>
+      {% if history %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr class="small text-muted"><th>Date</th><th>My Day</th><th>Tasks</th><th>Calories</th><th>Water</th><th>Exercise</th><th>Sleep</th></tr></thead>
+          <tbody class="small">
+            {% for h in history %}
+            <tr>
+              <td><a href="{{ url_for('my_day.index', date=h.summary_date) }}" class="fw-semibold">{{ h.summary_date }}</a></td>
+              <td>{{ h.my_day_completed }}/{{ h.my_day_total }}</td>
+              <td>{{ h.tasks_completed }}</td>
+              <td>{{ h.calories_total|int }} kcal</td>
+              <td>{{ h.water_ml }} ml</td>
+              <td>{{ h.exercise_minutes }}m</td>
+              <td>{{ h.sleep_hours }}h</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-muted small">No submitted days yet. Click <strong>Submit & Archive Day</strong> at the end of your day to store a permanent snapshot!</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

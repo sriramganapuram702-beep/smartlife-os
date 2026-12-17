@@ -1,0 +1,60 @@
+{% extends "app_base.html" %}
+{% block title %}Digital Wellbeing — SmartLife OS{% endblock %}
+
+{% block app_content %}
+<div class="mb-4">
+  <h1 class="h3 fw-bold mb-1">Digital Wellbeing & Entertainment</h1>
+  <div class="text-muted small">Track screen time and entertainment manually with neutral personal limit alerts. Today: <strong>{{ today_total }} min</strong></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-3">Log Screen / Entertainment Time</h2>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-2"><label class="form-label small">Category</label>
+          <select name="category" class="form-select form-select-sm">
+            <option value="youtube">YouTube</option><option value="social_media">Social Media</option>
+            <option value="gaming">Gaming</option><option value="movies">Movies / OTT</option>
+            <option value="phone">Phone Usage</option><option value="other">Other</option>
+          </select>
+        </div>
+        <div class="mb-2"><label class="form-label small">Activity / Title</label><input type="text" name="title" class="form-control form-control-sm" placeholder="Optional note"></div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">Minutes Spent</label><input type="number" name="duration_minutes" class="form-control form-control-sm" value="30" min="1"></div>
+          <div class="col-6"><label class="form-label small">Daily Limit (min)</label><input type="number" name="daily_limit_minutes" class="form-control form-control-sm" value="90" min="10"></div>
+        </div>
+        <div class="mb-3"><label class="form-label small">Date</label><input type="date" name="log_date" class="form-control form-control-sm" value="{{ today_str }}"></div>
+        <button type="submit" class="btn sl-btn-primary btn-sm w-100">Save Entry</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="sl-card p-3">
+      <h2 class="h6 fw-bold mb-3">Usage History</h2>
+      {% if logs %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead><tr class="small text-muted"><th>Date</th><th>Category</th><th>Title</th><th>Actual</th><th>Personal Limit</th></tr></thead>
+          <tbody class="small">
+            {% for l in logs %}
+            <tr>
+              <td>{{ l.log_date }}</td>
+              <td class="text-capitalize fw-semibold">{{ l.category.replace('_',' ') }}</td>
+              <td>{{ l.title or '—' }}</td>
+              <td>{{ l.duration_minutes }} min</td>
+              <td>{{ l.daily_limit_minutes }} min</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-muted small py-4 text-center">No digital wellbeing entries logged yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
