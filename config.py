@@ -58,6 +58,7 @@ class Config:
 
     # Security & CSRF
     WTF_CSRF_ENABLED = True
+    WTF_CSRF_SSL_STRICT = False
     WTF_CSRF_TIME_LIMIT = 86400
     MAX_CONTENT_LENGTH = 4 * 1024 * 1024  # 4 MB safe upload/request limit
 

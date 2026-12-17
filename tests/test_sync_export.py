@@ -41,9 +41,15 @@ def test_exports_and_account_deletion(client, app, make_user):
     user = make_user(email="delete_me@example.com")
     login_as(client, user.email)
 
+    client.post(
+        "/meals/add",
+        data={"log_date": "2026-12-17", "meal_category": "lunch", "food_name": "Brown Rice Bowl", "calories": "410"},
+    )
+
     j_resp = client.get("/settings/export/json")
     assert j_resp.status_code == 200
     assert b"delete_me@example.com" in j_resp.data
+    assert b"Brown Rice Bowl" in j_resp.data
 
     c_resp = client.get("/settings/export/csv")
     assert c_resp.status_code == 200

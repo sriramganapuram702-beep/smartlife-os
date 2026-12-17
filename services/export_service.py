@@ -75,9 +75,10 @@ def build_user_export_json(user: User) -> dict:
                 "time": m.log_time,
                 "category": m.meal_category,
                 "food_name": m.food_name,
-                "grams": m.grams,
                 "calories": m.calories,
                 "protein_g": m.protein_g,
+                "carbs_g": m.carbs_g,
+                "fat_g": m.fat_g,
             }
             for m in MealLog.query.filter_by(user_id=user.id).all()
         ],
