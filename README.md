@@ -1,59 +1,88 @@
-# SmartLife OS — One Platform. Your Entire Life.
+# ✨ SmartLife OS — One Platform. Your Entire Life.
 
-An interconnected, AI-powered personal life-management, productivity, academics, wellness, and analytics ecosystem built with **Python, Flask, SQLAlchemy, Bootstrap 5, Chart.js, Pandas, and PWA capabilities**.
+[![Live 24/7 App](https://img.shields.io/badge/LIVE%2024%2F7%20APP-SMARTLIFE--OS--OLIVE.VERCEL.APP-10b981?style=for-the-badge&logo=vercel&logoColor=white)](https://smartlife-os-olive.vercel.app)
+![Python](https://img.shields.io/badge/PYTHON-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/FLASK-3.1-000000?style=for-the-badge&logo=flask&logoColor=white)
+![Bootstrap](https://img.shields.io/badge/BOOTSTRAP-5.3-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white)
+![Neon Postgres](https://img.shields.io/badge/NEON-POSTGRES-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 
----
-
-## 1. Architecture Overview
-
-SmartLife OS is structured into modular layers so every life module communicates cleanly without duplicating records:
-
-- **`app.py` & `config.py`**: Flask application factory, security headers, persistent 30-day HTTP-only session cookies, CSRF protection, and environment-aware database routing (`DATABASE_URL` PostgreSQL for 24/7 cloud persistence or local SQLite fallback).
-- **`api/index.py` & `vercel.json`**: Ready-to-deploy Vercel Python serverless WSGI entrypoint.
-- **`models/` (`user.py`, `planning.py`, `academic.py`, `wellness.py`, `growth.py`)**: Normalized SQLAlchemy relational tables with strict `user_id` ownership, foreign keys, indexes, and cascade rules.
-- **`services/`**:
-  - `email_service.py` & `otp_service.py`: Real SMTP TLS/SSL (and Resend API) 6-digit OTP delivery, hashed OTP storage, 10-minute expiration, 60-second resend cooldown, and 5-attempt lockout.
-  - `ai_service.py`: Deterministic rule-based daily schedule generator (respects fixed timetable blocks, avoids overlaps, prioritizes deadlines/postponed tasks, adds breaks) + optional Groq LLM conversational enhancement. Never modifies DB without explicit user confirmation.
-  - `analytics_service.py`: Pandas-powered daily/weekly/monthly/yearly reports and Time Audit (deduplicated across linked tasks, timetable, and focus sessions).
-  - `notification_service.py`: Duplicate-free reminder evaluation, habit streak math, digital wellbeing over-limit alerts, and milestone achievements.
-  - `export_service.py`: JSON, CSV, and RFC 5545 `.ics` calendar exports.
-- **`routes/`**: 16 modular Flask Blueprints covering Auth, Onboarding, Dashboard, My Day, Tasks, Timetable, Student Hub, Meals/Water, Exercise, Habits, Sleep, Digital Wellbeing, Goals/Achievements, Reminders/Notifications, Focus Mode, Analytics/Time Audit, Journal, AI Assistant, Settings, and Dual-Tier Sync (`/api/sync/hydrate` & `/api/sync/state`).
-- **`static/`**: Light & Dark SaaS design system (`smartlife.css`), PWA manifest (`manifest.webmanifest`), Service Worker (`sw.js`), and WhatsApp/IG Story streak card generator (`share_card.js`).
+> 🌐 **Live 24/7 Website:** https://smartlife-os-olive.vercel.app  
+> SmartLife OS is deployed 24/7 on Vercel's cloud platform backed by Neon Serverless Postgres and real-time 6-digit email OTP verification delivered straight to your phone and desktop Gmail!
 
 ---
 
-## 2. Database Relationships
+## ✨ Features
 
-1. **Ownership & Security**: Every private table (`tasks`, `timetable`, `my_day_activities`, `meals`, `water_logs`, `exercise`, `habits`, `sleep_records`, `entertainment_logs`, `goals`, `reminders`, `journal_entries`, `focus_sessions`, `subjects`, etc.) carries a foreign key `user_id -> users.id` with `ON DELETE CASCADE`. Every route scopes queries by `current_user.id`.
-2. **Interconnected Planning**:
-   - `my_day_activities` links optionally to `tasks.id` and `timetable.id` so completing a My Day item updates linked records without duplicating them.
-   - `tasks` links optionally to `subjects.id` and `goals.id`, plus supports `subtasks`, `task_dependencies`, and `task_history`.
-   - `daily_submissions` archives end-of-day summaries permanently (`uq_daily_submission_user_date`) for Forever Calendar History.
-   - `habits` -> `habit_logs` enforces one log per habit per local date (`uq_habit_log_date`).
-   - `goals` -> `goal_milestones` automatically recalculates goal completion percentage.
+- 🤖 **Auth-Gated AI Life Assistant & Smart Planner:**
+  - Floating AI chatbot available only after signing in, grounded in your live tasks, timetable blocks, exam countdowns, and daily wellness budgets.
+  - Deterministic rule-based scheduling engine respects fixed commitments, detects free time slots, avoids overlaps, adds breaks, and requires explicit confirmation before saving (with optional Groq LLM enhancement).
+- 📱 **Progressive Web App (PWA) & Mobile Installation:**
+  - Installable directly to Android/iOS home screens via Chrome/Safari without an app store (`manifest.webmanifest` + Service Worker `sw.js`), opening in standalone mode with native app icons.
+- 🔒 **30-Day Persistent Login & Strict Multi-User Isolation:**
+  - Long-lived HTTP-only session cookies keep you signed in across days and device reboots until you click **Log Out**, while strict `user_id` ownership isolates every user's private records.
+- 🔐 **Real Email OTP Authentication:**
+  - Live 6-digit OTP verification and password reset powered by Gmail SMTP (`TLS`) + Resend fallback, featuring 10-minute expiration, 60-second resend cooldown, 5-attempt lockouts, and salted password hashing.
+- 🎯 **Personalized Onboarding (Student & General Modes):**
+  - First-time onboarding configures Student Mode or General User Mode along with custom daily targets (Calories, Protein, Water, Exercise, Sleep, and Study hours).
+- 📊 **Customizable Dashboard & Global Search:**
+  - Show, hide, reorder, or reset dashboard widgets; view real database KPIs in your local `YYYY-MM-DD` timezone; and press `Ctrl+K` to search across tasks, subjects, assignments, goals, habits, journal, and reminders.
+- ☀️ **My Day & Forever Calendar History:**
+  - Organize Morning, Afternoon, Evening, and Night routines linked to tasks and timetable without duplicating records, and click **Submit & Archive Day** to save a permanent snapshot into Forever Calendar History.
+- ✅ **Advanced Task Management & Smart Timetable:**
+  - Priorities (`low`, `medium`, `high`, `urgent`), subtasks, task dependencies, recurring tasks, bulk actions, Day/Week/Month timetable views, overlap conflict warnings, and `.ics` calendar export.
+- 🎓 **Student Academic Hub:**
+  - Manage subjects, weekly class schedules, assignments/projects, exam countdowns, and logged study/revision sessions.
+- 🍽️ **Meals, Hydration, Exercise, Habits, Sleep & Digital Wellbeing:**
+  - Track daily meals, optional macros, fruits/vegetables, and quick water intake (isolated so logging water or exercise never overwrites meals).
+  - Log workouts, build daily/weekly habits with 14-day history, track sleep consistency, set personal screen-time limits, and generate **7/14/30-day shareable streak cards** for WhatsApp and Instagram Stories.
+- 📈 **Pandas Analytics, Time Audit, Focus Mode & Private Journal:**
+  - Daily/Weekly/Monthly/Yearly Chart.js visualizations, deduplicated Time Audit across categories, distraction-reduced Focus timer, private daily reflections, and full JSON/CSV data export.
+- 🌓 **Dark / Light Mode:**
+  - Clean SaaS UI with responsive mobile navigation, smooth gradient hover/touch highlights, and instant theme persistence.
 
 ---
 
-## 3. Setup & Execution Instructions
+## 🛠️ Tech Stack
+
+- **Framework:** Python 3.13 + Flask 3.1 (Modular Blueprints)
+- **Frontend:** HTML5, CSS3, Vanilla JavaScript, Bootstrap 5.3, Bootstrap Icons
+- **Charts & Analytics:** Chart.js 4 + Pandas
+- **Database:** Neon Serverless PostgreSQL (Production) / SQLite (Local Dev) via SQLAlchemy 2 ORM
+- **Auth & Security:** Flask-Login, Flask-WTF (CSRF), Werkzeug Salted Hashing
+- **Email Delivery:** Gmail SMTP (`TLS`) + Resend integration
+- **Testing:** Pytest (automated auth, isolation, persistence & scheduling tests)
+- **Hosting:** Vercel Cloud (24/7 Uptime)
+
+---
+
+## 🚀 Live Access & Quick Start
+
+### 🌐 Access Live (No Installation Needed)
+Visit **https://smartlife-os-olive.vercel.app** from any phone, tablet, or PC.
 
 ### Local Development
-1. Install dependencies:
+
+1. **Clone the repository:**
    ```bash
-   pip install -r requirements.txt
+   git clone https://github.com/sriramganapuram702-beep/smartlife-os.git
+   cd smartlife-os
    ```
-2. Copy `.env.example` to `.env` and set your secrets (`SECRET_KEY`, optional `SMTP_EMAIL` & `SMTP_PASSWORD` for real OTP emails, optional `GROQ_API_KEY`).
-3. Run the application:
+
+2. **Install dependencies:**
+   ```bash
+   pip install -r requirements-dev.txt
+   ```
+
+3. **Configure environment variables:**
+   Copy `.env.example` to `.env` and fill in `SECRET_KEY` (and optional `SMTP_EMAIL` / `SMTP_PASSWORD` or `DATABASE_URL`).
+
+4. **Run the development server:**
    ```bash
    python app.py
    ```
    Open `http://127.0.0.1:5000` in your browser.
 
-### Running Tests
-```bash
-pytest -v
-```
-
-### 24/7 Cloud Deployment (Vercel + Managed Postgres)
-1. Provision a PostgreSQL database (e.g., Neon or Supabase) and set `DATABASE_URL` in Vercel Environment Variables so user data persists permanently across serverless invocations.
-2. Set `SECRET_KEY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_EMAIL`, and `SMTP_PASSWORD` (e.g., Gmail App Password) in Vercel Environment Variables.
-3. Deploy via GitHub integration or `vercel --prod`.
+5. **Run the automated test suite:**
+   ```bash
+   pytest -v
+   ```
